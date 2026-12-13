@@ -1,0 +1,10 @@
+<view class="container">
+  <view class="card">
+    <view class="section-title" style="margin-bottom:16rpx;">选择捐赠金额 (元)</view>
+    <view class="amt-row">
+      <view wx:for="{{presets}}" wx:key="*this" class="amt-btn {{amount === item ? 'active' : ''}}" data-val="{{item}}" bindtap="pickAmt">¥{{item}}</view>
+    </view>
+    <view class="sw-row"><text>匿名捐赠</text><switch checked="{{isAnonymous}}" bindchange="onAnon" color="#1E3A5F" /></view>
+    <view class="btn-primary" style="margin-top:20rpx;" bindtap="onDonate">立即微信支付捐赠</view>
+  </view>
+</view>

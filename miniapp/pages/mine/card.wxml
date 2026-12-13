@@ -1,0 +1,13 @@
+<view class="container">
+  <view class="card" wx:if="{{me}}">
+    <view class="section-title" style="margin-bottom:8rpx;">我的电子名片</view>
+    <view style="font-weight:700;font-size:32rpx;">{{me.real_name}} · {{me.job_title || '校友'}}</view>
+    <view style="font-size:24rpx;color:#64748B;margin-top:6rpx;">{{me.company || '未填写单位'}} | {{me.graduation_year}}届 {{me.college}}</view>
+  </view>
+  <view class="section-title" style="margin:12rpx 0;">已收藏校友名片 ({{cards.length}})</view>
+  <view class="card" wx:for="{{cards}}" wx:key="id">
+    <view style="font-weight:700;">{{item.alumni.real_name}} ({{item.alumni.graduation_year}}届)</view>
+    <view style="font-size:24rpx;color:#64748B;margin-top:4rpx;">{{item.alumni.company}} · {{item.alumni.phone}}</view>
+  </view>
+  <view wx:if="{{!cards.length}}" class="empty-state">名片夹暂无记录，去「遇见校友」交换名片吧</view>
+</view>

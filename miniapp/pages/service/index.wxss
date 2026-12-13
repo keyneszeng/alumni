@@ -1,0 +1,7 @@
+.banner { background: linear-gradient(135deg, #1E3A5F, #0284C7); color: #FFFFFF; padding: 36rpx 28rpx; }
+.banner-t { font-size: 36rpx; font-weight: 700; margin-bottom: 8rpx; }
+.banner-s { font-size: 24rpx; opacity: 0.9; }
+.grid-12 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28rpx 12rpx; text-align: center; }
+.grid-item { display: flex; flex-direction: column; align-items: center; gap: 10rpx; }
+.grid-icon { width: 88rpx; height: 88rpx; line-height: 88rpx; border-radius: 22rpx; background: #F1F5F9; color: #1E3A5F; font-weight: 700; font-size: 30rpx; }
+.grid-label { font-size: 24rpx; color: #334155; }

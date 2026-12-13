@@ -1,0 +1,89 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/organization/index",
+    "pages/organization/detail",
+    "pages/activity/index",
+    "pages/activity/create",
+    "pages/service/index",
+    "pages/mine/index",
+    "pages/mine/profile",
+    "pages/mine/settings",
+    "pages/mine/auth",
+    "pages/campus-return/index",
+    "pages/alumni/match",
+    "pages/alumni/directory",
+    "pages/news/index",
+    "pages/birthday/index",
+    "pages/archive/index",
+    "pages/journal/index",
+    "pages/spotlight/index",
+    "pages/mine/applications",
+    "pages/mine/messages",
+    "pages/mine/card",
+    "pages/mine/invites",
+    "pages/mine/votes",
+    "pages/mine/feedback",
+    "pages/mine/my-records"
+  ],
+  "subpackages": [
+    {
+      "root": "subpackages/donation",
+      "name": "donation",
+      "pages": [
+        "index",
+        "detail"
+      ]
+    },
+    {
+      "root": "subpackages/class-space",
+      "name": "classSpace",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "subpackages/learning",
+      "name": "learning",
+      "pages": [
+        "index"
+      ]
+    }
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#1E3A5F",
+    "navigationBarTitleText": "星辰大学校友会",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F7FB"
+  },
+  "tabBar": {
+    "color": "#64748B",
+    "selectedColor": "#1E3A5F",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/organization/index",
+        "text": "组织"
+      },
+      {
+        "pagePath": "pages/activity/index",
+        "text": "活动"
+      },
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/service/index",
+        "text": "服务"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

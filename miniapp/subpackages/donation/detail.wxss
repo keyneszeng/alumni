@@ -1,0 +1,4 @@
+.amt-row { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
+.amt-btn { flex: 1; text-align: center; padding: 18rpx 0; border: 2rpx solid #CBD5E1; border-radius: 10rpx; }
+.amt-btn.active { border-color: #1E3A5F; background: #E0F2FE; color: #1E3A5F; font-weight: 700; }
+.sw-row { display: flex; justify-content: space-between; align-items: center; padding: 14rpx 0; }

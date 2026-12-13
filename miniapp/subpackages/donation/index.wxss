@@ -1,0 +1,10 @@
+.board { display: flex; background: #1E3A5F; color: #FFFFFF; padding: 32rpx 20rpx; text-align: center; }
+.board-col { flex: 1; font-size: 24rpx; }
+.b-val { font-size: 40rpx; font-weight: 700; margin-bottom: 6rpx; }
+.quick-4 { display: flex; justify-content: space-around; text-align: center; }
+.q4-item { display: flex; flex-direction: column; align-items: center; gap: 8rpx; font-size: 22rpx; }
+.q4-ic { width: 72rpx; height: 72rpx; line-height: 72rpx; border-radius: 18rpx; background: #FEF3C7; color: #B45309; font-weight: 700; }
+.thanks-bar { display: flex; align-items: center; }
+.sub-tabbar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #FFFFFF; border-top: 1rpx solid #E2E8F0; height: 100rpx; align-items: center; }
+.st-item { flex: 1; text-align: center; font-size: 28rpx; color: #64748B; }
+.st-item.active { color: #1E3A5F; font-weight: 700; }

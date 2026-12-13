@@ -1,0 +1,10 @@
+<view class="container">
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索消息关键字..." bindinput="onKw" bindconfirm="load" />
+  </view>
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="section-title" style="font-size:28rpx;">{{item.title}}</view>
+    <view style="font-size:24rpx;color:#64748B;margin-top:6rpx;">{{item.content}}</view>
+  </view>
+  <view wx:if="{{!list.length}}" class="empty-state">暂无消息</view>
+</view>

@@ -1,0 +1,4 @@
+.tip { background: #FEF9C3; color: #854D0E; padding: 16rpx 24rpx; border-radius: 10rpx; margin-bottom: 20rpx; font-size: 24rpx; }
+.field { margin-bottom: 20rpx; }
+.field text { display: block; font-size: 24rpx; color: #64748B; margin-bottom: 6rpx; }
+.field input { background: #F8FAFC; border: 1rpx solid #E2E8F0; border-radius: 8rpx; padding: 14rpx; }

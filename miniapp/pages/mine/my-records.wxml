@@ -1,0 +1,7 @@
+<view class="container">
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="section-title" style="font-size:28rpx;">{{item.title || item.content}}</view>
+    <view style="font-size:24rpx;color:#64748B;margin-top:6rpx;">{{item.start_time || item.instructor || item.created_at || ''}}</view>
+  </view>
+  <view wx:if="{{!list.length}}" class="empty-state">暂无相关记录</view>
+</view>

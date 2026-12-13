@@ -1,0 +1,16 @@
+<view class="hero-class">
+  <view style="font-size:40rpx;font-weight:800;">班级空间</view>
+  <view style="font-size:24rpx;opacity:0.9;margin-top:6rpx;">忆青春 · 再聚首</view>
+  <view class="tile-grid">
+    <view class="tile" data-m="MINE" bindtap="switchMode">我的班级</view>
+    <view class="tile" data-m="RANKING" bindtap="switchMode">凝聚力榜</view>
+    <view class="tile" data-m="ALL" bindtap="switchMode">查找班级</view>
+    <view class="tile" bindtap="onCreate">创建班级</view>
+  </view>
+</view>
+<view class="container">
+  <view class="card" wx:for="{{classes}}" wx:key="id">
+    <view class="section-title" style="font-size:28rpx;">{{item.name}} ({{item.graduation_year}}届)</view>
+    <view style="font-size:24rpx;color:#64748B;margin-top:6rpx;">{{item.college}} · 成员 {{item.member_count}} 人 · 凝聚力 {{item.cohesion_score}}</view>
+  </view>
+</view>

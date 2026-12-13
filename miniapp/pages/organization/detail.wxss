@@ -1,0 +1,5 @@
+.quick-5 { display: flex; justify-content: space-around; text-align: center; margin-top: 16rpx; }
+.q5-item { display: flex; flex-direction: column; align-items: center; gap: 6rpx; font-size: 22rpx; color: #334155; }
+.q5-ic { width: 68rpx; height: 68rpx; line-height: 68rpx; border-radius: 18rpx; background: #E0F2FE; color: #1E3A5F; font-weight: 700; font-size: 26rpx; }
+.meta { font-size: 24rpx; color: #64748B; }
+.item { padding: 12rpx 0; border-bottom: 1rpx solid #E2E8F0; font-size: 26rpx; }

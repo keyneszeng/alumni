@@ -1,0 +1,7 @@
+<view class="container">
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="section-title" style="font-size:30rpx;">{{item.title}}</view>
+    <view style="font-size:26rpx;color:#475569;margin-top:8rpx;">{{item.content}}</view>
+    <view style="font-size:22rpx;color:#94A3B8;margin-top:8rpx;">{{item.published_at}} · 阅读 {{item.read_count}}</view>
+  </view>
+</view>

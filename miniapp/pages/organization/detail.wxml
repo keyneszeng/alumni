@@ -1,0 +1,47 @@
+<view class="container" wx:if="{{org}}">
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">{{org.name}}</text>
+      <text class="tag" bindtap="onLeave" wx:if="{{org.joined}}">退出组织</text>
+    </view>
+    <view class="quick-5">
+      <view class="q5-item" bindtap="showIntro"><view class="q5-ic">简</view><text>简介</text></view>
+      <view class="q5-item" bindtap="showContact"><view class="q5-ic">联</view><text>联系</text></view>
+      <view class="q5-item" bindtap="showMembers"><view class="q5-ic">员</view><text>成员</text></view>
+      <view class="q5-item" bindtap="onAddAlbum"><view class="q5-ic">册</view><text>相册</text></view>
+      <view class="q5-item"><view class="q5-ic">言</view><text>留言</text></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title" style="margin-bottom:14rpx;">组织资讯 ({{org.news.length}})</view>
+    <view class="item" wx:for="{{org.news}}" wx:key="id">{{item.title}}</view>
+    <view wx:if="{{!org.news.length}}" class="meta">暂无组织资讯</view>
+  </view>
+
+  <view class="card">
+    <view class="section-title" style="margin-bottom:14rpx;">组织活动 ({{org.events.length}})</view>
+    <view class="item" wx:for="{{org.events}}" wx:key="id">{{item.title}} ({{item.start_time}})</view>
+    <view wx:if="{{!org.events.length}}" class="meta">暂无组织活动</view>
+  </view>
+
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">组织相册 ({{org.albums.length}} 相册)</text>
+      <text class="section-more" bindtap="onAddAlbum">+新建相册</text>
+    </view>
+    <view class="item" wx:for="{{org.albums}}" wx:key="id">{{item.title}}</view>
+    <view wx:if="{{!org.albums.length}}" class="meta">暂无组织相册</view>
+  </view>
+
+  <view class="card">
+    <view class="section-title" style="margin-bottom:14rpx;">组织留言 ({{org.messages.length}} 条)</view>
+    <view class="search-bar">
+      <input class="search-input" placeholder="写下对组织的祝福..." value="{{msgInput}}" bindinput="onMsgInput" />
+      <view class="tag" bindtap="submitMsg">发送</view>
+    </view>
+    <view class="item" wx:for="{{org.messages}}" wx:key="id">
+      <text style="font-weight:600;">{{item.user_name}}：</text>{{item.content}}
+    </view>
+  </view>
+</view>

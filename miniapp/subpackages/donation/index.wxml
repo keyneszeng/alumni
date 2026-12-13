@@ -1,0 +1,44 @@
+<view class="board">
+  <view class="board-col"><view class="b-val">{{overview.total_raised}}</view><text>已筹金额 (元)</text></view>
+  <view class="board-col"><view class="b-val">{{overview.total_donors}}</view><text>参与人次</text></view>
+</view>
+<view class="container" style="padding-bottom:130rpx;">
+  <view class="card quick-4">
+    <view class="q4-item" bindtap="showIntro"><view class="q4-ic">简</view><text>基金简介</text></view>
+    <view class="q4-item" data-tab="DIRECTORY" bindtap="switchTab"><view class="q4-ic">谢</view><text>捐赠鸣谢</text></view>
+    <view class="q4-item" bindtap="onInKind"><view class="q4-ic">物</view><text>实物捐赠</text></view>
+    <view class="q4-item" data-tab="DIRECTORY" bindtap="switchTab"><view class="q4-ic">录</view><text>捐赠名录</text></view>
+  </view>
+
+  <block wx:if="{{tab === 'HOME' || tab === 'PROJECTS'}}">
+    <view class="card thanks-bar" wx:if="{{overview.recent_thanks.length}}">
+      <text class="tag">捐赠鸣谢</text>
+      <text style="margin-left:12rpx;font-size:24rpx;">{{overview.recent_thanks[0].donor_name}} 捐赠 {{overview.recent_thanks[0].amount}} 元</text>
+    </view>
+    <view class="card" wx:for="{{overview.projects}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+      <view class="section-header"><text class="section-title" style="font-size:30rpx;">{{item.title}}</text><text class="tag">进行中</text></view>
+      <view style="font-size:24rpx;color:#64748B;margin:8rpx 0;">{{item.description}}</view>
+      <view style="font-size:24rpx;color:#0284C7;">已筹 ¥{{item.raised_amount}} / 目标 ¥{{item.target_amount}} · {{item.donor_count}} 人次</view>
+    </view>
+  </block>
+
+  <block wx:if="{{tab === 'DIRECTORY'}}">
+    <view class="card" wx:for="{{directory}}" wx:key="id">
+      <view class="section-header"><text style="font-weight:700;">{{item.donor_name}}</text><text style="color:#0284C7;">¥{{item.amount}}</text></view>
+      <view style="font-size:22rpx;color:#94A3B8;">{{item.paid_at}}</view>
+    </view>
+  </block>
+
+  <block wx:if="{{tab === 'MINE'}}">
+    <view class="card" wx:for="{{myDonations}}" wx:key="id">
+      <view class="section-header"><text style="font-weight:700;">订单 {{item.order_no}}</text><text class="tag">{{item.pay_status}}</text></view>
+      <view style="font-size:24rpx;color:#64748B;">金额：¥{{item.amount}} · {{item.paid_at || '待支付'}}</view>
+    </view>
+    <view wx:if="{{!myDonations.length}}" class="empty-state">暂无个人捐赠记录</view>
+  </block>
+</view>
+<view class="sub-tabbar">
+  <view class="st-item {{tab === 'PROJECTS' ? 'active' : ''}}" data-tab="PROJECTS" bindtap="switchTab">项目</view>
+  <view class="st-item {{tab === 'HOME' ? 'active' : ''}}" data-tab="HOME" bindtap="switchTab">首页</view>
+  <view class="st-item {{tab === 'MINE' ? 'active' : ''}}" data-tab="MINE" bindtap="switchTab">我的</view>
+</view>

@@ -1,0 +1,22 @@
+<view class="container">
+  <view class="card">
+    <view class="menu-row"><text>当前账号</text><text class="m-right">{{phone || '微信快捷登录'}}</text></view>
+    <view class="menu-row" bindtap="onChangePwd"><text>登录密码修改</text><text class="m-right">&gt;</text></view>
+    <view class="menu-row" bindtap="onBindPhone"><text>绑定手机号</text><text class="m-right">&gt;</text></view>
+  </view>
+  <view class="card">
+    <view class="section-title" style="margin-bottom:12rpx;">隐私设置</view>
+    <view class="sw-row"><text>手机号对认证校友可见</text><switch checked="{{privacy.show_phone}}" data-k="show_phone" bindchange="onToggle" color="#1E3A5F" /></view>
+    <view class="sw-row"><text>邮箱对认证校友可见</text><switch checked="{{privacy.show_email}}" data-k="show_email" bindchange="onToggle" color="#1E3A5F" /></view>
+    <view class="sw-row"><text>工作单位可见</text><switch checked="{{privacy.show_company}}" data-k="show_company" bindchange="onToggle" color="#1E3A5F" /></view>
+    <view class="sw-row"><text>籍贯信息可见</text><switch checked="{{privacy.show_hometown}}" data-k="show_hometown" bindchange="onToggle" color="#1E3A5F" /></view>
+    <view class="sw-row"><text>允许出现在「附近校友」</text><switch checked="{{privacy.allow_nearby}}" data-k="allow_nearby" bindchange="onToggle" color="#1E3A5F" /></view>
+    <view class="sw-row"><text>允许在「校友名录」被检索</text><switch checked="{{privacy.allow_directory_search}}" data-k="allow_directory_search" bindchange="onToggle" color="#1E3A5F" /></view>
+  </view>
+  <view class="card">
+    <view class="menu-row" data-t="用户服务协议" bindtap="showDoc"><text>用户服务协议</text><text class="m-right">&gt;</text></view>
+    <view class="menu-row" data-t="隐私政策" bindtap="showDoc"><text>隐私政策</text><text class="m-right">&gt;</text></view>
+    <view class="menu-row" data-t="隐私保护指引" bindtap="showDoc"><text>隐私保护指引</text><text class="m-right">&gt;</text></view>
+  </view>
+  <view class="btn-primary" bindtap="onLogout">退出登录</view>
+</view>

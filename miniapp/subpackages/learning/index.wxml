@@ -1,0 +1,15 @@
+<view class="container">
+  <view class="tabs">
+    <view wx:for="{{cats}}" wx:key="key" class="tab-item {{activeCat === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="switchCat">{{item.label}}</view>
+  </view>
+  <view class="section-title" style="margin:12rpx 0;">精品课程</view>
+  <view class="card" wx:for="{{featured}}" wx:key="id">
+    <view class="section-header"><text class="section-title" style="font-size:28rpx;">{{item.title}}</text><text class="tag" data-id="{{item.id}}" bindtap="onEnroll">加入学习</text></view>
+    <view style="font-size:24rpx;color:#64748B;">讲师：{{item.instructor}} · {{item.learner_count}} 位校友已学习</view>
+  </view>
+  <view class="section-title" style="margin:16rpx 0 12rpx;">最新课程</view>
+  <view class="card" wx:for="{{latest}}" wx:key="id">
+    <view class="section-header"><text class="section-title" style="font-size:28rpx;">{{item.title}}</text><text class="tag" data-id="{{item.id}}" bindtap="onEnroll">加入学习</text></view>
+    <view style="font-size:24rpx;color:#64748B;">讲师：{{item.instructor}} · {{item.learner_count}} 位校友已学习</view>
+  </view>
+</view>

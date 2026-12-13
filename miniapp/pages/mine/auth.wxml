@@ -1,0 +1,11 @@
+<view class="container">
+  <view class="card">
+    <view class="section-title" style="margin-bottom:16rpx;">校友学籍认证</view>
+    <view class="field"><text>真实姓名</text><input placeholder="请输入姓名" data-k="real_name" bindinput="onInput" /></view>
+    <view class="field"><text>学号（选填，填后可秒审）</text><input placeholder="如：201504009" data-k="student_no" bindinput="onInput" /></view>
+    <view class="field"><text>毕业届数</text><input type="number" placeholder="如：2019" data-k="graduation_year" bindinput="onInput" /></view>
+    <view class="field"><text>所在学院</text><input placeholder="如：艺术与设计学院" data-k="college" bindinput="onInput" /></view>
+    <view class="field"><text>专业名称</text><input placeholder="如：视觉传达设计" data-k="major" bindinput="onInput" /></view>
+    <view class="btn-primary" bindtap="onSubmit">提交学籍认证</view>
+  </view>
+</view>

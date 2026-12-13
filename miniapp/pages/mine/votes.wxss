@@ -1,0 +1,1 @@
+.opt { display: flex; justify-content: space-between; align-items: center; padding: 16rpx; background: #F8FAFC; border-radius: 10rpx; margin-bottom: 10rpx; }

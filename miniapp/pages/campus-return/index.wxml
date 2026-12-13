@@ -1,0 +1,16 @@
+<view class="container">
+  <view class="card">
+    <view class="section-title" style="margin-bottom:12rpx;">返校入校须知</view>
+    <view class="rule-p">方式一（个人返校）：{{rules.individual_rule}}</view>
+    <view class="rule-p">方式二（集体返校）：{{rules.group_rule}}</view>
+    <view class="rule-p" style="color:#64748B;">{{rules.notice}}</view>
+  </view>
+  <view class="card">
+    <view class="section-title" style="margin-bottom:14rpx;">集体返校预约申请</view>
+    <view class="field"><text>返校日期</text><input placeholder="2026-12-26" data-k="visit_date" bindinput="onInput" /></view>
+    <view class="field"><text>来访人数</text><input type="number" placeholder="10" data-k="visitor_count" bindinput="onInput" /></view>
+    <view class="field"><text>班级/集体名称</text><input placeholder="如：软工2016级1班" data-k="group_name" bindinput="onInput" /></view>
+    <view class="field"><text>联系电话</text><input placeholder="请输入手机号" data-k="contact_phone" bindinput="onInput" /></view>
+    <view class="btn-primary" bindtap="onSubmit">立即预约</view>
+  </view>
+</view>

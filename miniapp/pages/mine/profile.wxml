@@ -1,0 +1,13 @@
+<view class="container">
+  <view class="tip">我们将充分保护校友的个人隐私，请放心填写</view>
+  <view class="card">
+    <view class="field"><text>真实姓名</text><input value="{{form.real_name}}" data-k="real_name" bindinput="onInput" /></view>
+    <view class="field"><text>手机号</text><input value="{{form.phone}}" data-k="phone" bindinput="onInput" /></view>
+    <view class="field"><text>电子邮箱</text><input value="{{form.email}}" data-k="email" bindinput="onInput" /></view>
+    <view class="field"><text>工作单位</text><input value="{{form.company}}" data-k="company" bindinput="onInput" /></view>
+    <view class="field"><text>所属行业</text><input value="{{form.industry}}" data-k="industry" bindinput="onInput" /></view>
+    <view class="field"><text>兴趣标签(逗号分隔)</text><input value="{{form.interests}}" data-k="interests" bindinput="onInput" /></view>
+    <view class="field"><text>籍贯</text><input value="{{form.hometown}}" data-k="hometown" bindinput="onInput" /></view>
+    <view class="btn-primary" bindtap="onSave">保存个人资料</view>
+  </view>
+</view>

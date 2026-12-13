@@ -1,0 +1,18 @@
+<view class="container">
+  <view class="search-bar">
+    <input class="search-input" placeholder="请输入姓名关键字..." bindinput="onKeyword" bindconfirm="loadList" />
+  </view>
+  <view class="dim-grid">
+    <view wx:for="{{dims}}" wx:key="key" class="dim-card {{activeDim === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="switchDim">{{item.label}}</view>
+  </view>
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="section-header">
+      <text class="section-title">{{item.real_name}} ({{item.graduation_year}}届)</text>
+      <text class="tag" wx:if="{{item.distance_km !== null}}">约 {{item.distance_km}} km</text>
+    </view>
+    <view class="meta">{{item.college}} · {{item.major}}</view>
+    <view class="meta">单位：{{item.company}} · 手机：{{item.phone}}</view>
+    <view class="tag" style="margin-top:12rpx;" data-id="{{item.id}}" bindtap="exchangeCard">交换名片</view>
+  </view>
+  <view wx:if="{{!list.length}}" class="empty-state">暂无推荐校友</view>
+</view>

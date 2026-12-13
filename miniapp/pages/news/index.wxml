@@ -1,0 +1,9 @@
+<view class="container">
+  <view class="tabs">
+    <view wx:for="{{cats}}" wx:key="key" class="tab-item {{activeCat === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="switchCat">{{item.label}}</view>
+  </view>
+  <view class="card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openDetail">
+    <view class="section-title" style="font-size:28rpx;">{{item.title}}</view>
+    <view style="font-size:24rpx;color:#64748B;margin-top:8rpx;">{{item.published_at}} · 阅读 {{item.read_count}}</view>
+  </view>
+</view>

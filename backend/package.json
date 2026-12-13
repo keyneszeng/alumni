@@ -1,0 +1,16 @@
+{
+  "name": "alumni-miniapp-backend",
+  "version": "1.0.0",
+  "description": "高校校友会微信小程序全栈后端 API 服务",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "test": "node --test tests/api.test.mjs tests/blackbox.test.mjs",
+    "test:blackbox": "node --test tests/blackbox.test.mjs",
+    "test:stress": "node --test tests/stress.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

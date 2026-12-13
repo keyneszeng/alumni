@@ -1,0 +1,12 @@
+<view class="banner">
+  <view class="banner-t">校友服务大厅</view>
+  <view class="banner-s">欢迎校友回家 · 一站式校务与成长服务</view>
+</view>
+<view class="container">
+  <view class="card grid-12">
+    <view class="grid-item" wx:for="{{services}}" wx:key="key" data-url="{{item.url}}" data-tab="{{item.isTab}}" data-ext="{{item.external}}" bindtap="onTapService">
+      <view class="grid-icon">{{item.icon}}</view>
+      <text class="grid-label">{{item.label}}</text>
+    </view>
+  </view>
+</view>

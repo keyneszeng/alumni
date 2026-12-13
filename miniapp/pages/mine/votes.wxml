@@ -1,0 +1,9 @@
+<view class="container">
+  <view class="card" wx:for="{{votes}}" wx:key="id">
+    <view class="section-title" style="font-size:30rpx;margin-bottom:8rpx;">{{item.title}}</view>
+    <view style="font-size:24rpx;color:#64748B;margin-bottom:14rpx;">{{item.description}} · 截止 {{item.deadline}}</view>
+    <view class="opt" wx:for="{{item.options}}" wx:for-item="opt" wx:for-index="idx" wx:key="label" data-vid="{{item.id}}" data-idx="{{idx}}" bindtap="cast">
+      <text>{{opt.label}}</text><text class="tag">{{opt.count}} 票</text>
+    </view>
+  </view>
+</view>

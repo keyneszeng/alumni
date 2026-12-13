@@ -1,0 +1,14 @@
+<view class="container">
+  <view class="card" style="background:linear-gradient(135deg,#0284C7,#1E3A5F);color:#FFF;">
+    <view style="font-size:34rpx;font-weight:700;">为今日寿星校友送祝福</view>
+    <view style="font-size:24rpx;opacity:0.9;margin-top:6rpx;">日期：{{date}}</view>
+  </view>
+  <view class="card star-row" wx:for="{{stars}}" wx:key="user_id">
+    <view>
+      <view style="font-weight:700;">{{item.real_name}} 生日快乐！</view>
+      <view style="font-size:24rpx;color:#64748B;">{{item.graduation_year}}届 {{item.major}} · 已收到 {{item.wish_count}} 份祝福</view>
+    </view>
+    <view class="tag" data-id="{{item.user_id}}" bindtap="sendWish">送祝福</view>
+  </view>
+  <view wx:if="{{!stars.length}}" class="empty-state">今日暂无公开生日的校友</view>
+</view>

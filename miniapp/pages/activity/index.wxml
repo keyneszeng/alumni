@@ -1,0 +1,24 @@
+<view class="container">
+  <view class="search-bar">
+    <input class="search-input" placeholder="请输入活动名称关键字..." bindinput="onSearchInput" bindconfirm="loadEvents" />
+    <view class="create-btn" bindtap="goCreate">发起活动</view>
+  </view>
+  <view class="tabs">
+    <view wx:for="{{statuses}}" wx:key="key" class="tab-item {{activeStatus === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="switchStatus">{{item.label}}</view>
+  </view>
+  <view class="card" wx:for="{{events}}" wx:key="id">
+    <view class="section-header">
+      <text class="ev-title">{{item.title}}</text>
+      <text class="tag {{item.status === 'ENDED' ? 'tag-ended' : ''}}">{{item.status}}</text>
+    </view>
+    <view class="ev-meta">时间：{{item.start_time}} 至 {{item.end_time}}</view>
+    <view class="ev-meta">地点：{{item.location}} · 主办：{{item.org_name}}</view>
+    <view class="ev-footer">
+      <text class="ev-meta">已报名 {{item.registered_count}} / {{item.capacity}}</text>
+      <view wx:if="{{item.status !== 'ENDED'}}" class="tag" data-id="{{item.id}}" bindtap="onRegister">
+        {{item.registered ? '已报名' : '立即报名'}}
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{!events.length}}" class="empty-state">暂无活动</view>
+</view>

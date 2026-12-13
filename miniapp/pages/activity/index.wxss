@@ -1,0 +1,4 @@
+.create-btn { background: #1E3A5F; color: #FFFFFF; padding: 14rpx 24rpx; border-radius: 40rpx; font-size: 24rpx; }
+.ev-title { font-size: 30rpx; font-weight: 700; color: #1E3A5F; flex: 1; padding-right: 12rpx; }
+.ev-meta { font-size: 24rpx; color: #64748B; margin-bottom: 6rpx; }
+.ev-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12rpx; }

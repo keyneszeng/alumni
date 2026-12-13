@@ -1,0 +1,60 @@
+<view class="hero">
+  <view class="hero-brand">{{universityName}} · 校友会</view>
+  <swiper class="hero-swiper" indicator-dots autoplay circular>
+    <swiper-item wx:for="{{banners}}" wx:key="id">
+      <view class="banner-card">
+        <view class="banner-title">{{item.title}}</view>
+        <view class="banner-sub">{{item.subtitle}}</view>
+      </view>
+    </swiper-item>
+  </swiper>
+  <view class="greeting">{{greeting}}</view>
+</view>
+
+<view class="container">
+  <view class="card kingkong">
+    <view class="kk-item" bindtap="goCard"><view class="kk-icon">卡</view><text>电子校友卡</text></view>
+    <view class="kk-item" bindtap="goReturn"><view class="kk-icon">校</view><text>校友返校</text></view>
+    <view class="kk-item" bindtap="goMatch"><view class="kk-icon">友</view><text>遇见校友</text></view>
+    <view class="kk-item" bindtap="goDonation"><view class="kk-icon">捐</view><text>校友捐赠</text></view>
+  </view>
+
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">最新动态</text>
+      <text class="section-more" bindtap="goNews">更多 &gt;</text>
+    </view>
+    <view class="news-item" wx:for="{{latestNews}}" wx:key="id" bindtap="goNews">
+      <view class="news-title">{{item.title}}</view>
+      <view class="news-meta">{{item.published_at}} · 阅读 {{item.read_count}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">校友活动</text>
+      <text class="section-more" bindtap="goActivities">更多 &gt;</text>
+    </view>
+    <scroll-view scroll-x class="h-scroll">
+      <view class="event-mini" wx:for="{{featuredEvents}}" wx:key="id" bindtap="goActivities">
+        <text class="tag {{item.status === 'ENDED' ? 'tag-ended' : ''}}">{{item.status}}</text>
+        <view class="event-mini-title">{{item.title}}</view>
+        <view class="news-meta">{{item.start_time}}</view>
+        <view class="news-meta">{{item.location}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="card">
+    <view class="section-header">
+      <text class="section-title">校友风采</text>
+      <text class="section-more" bindtap="goSpotlights">更多 &gt;</text>
+    </view>
+    <scroll-view scroll-x class="h-scroll">
+      <view class="event-mini" wx:for="{{spotlights}}" wx:key="id" bindtap="goSpotlights">
+        <view class="event-mini-title">{{item.title}}</view>
+        <view class="news-meta">{{item.summary}}</view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

@@ -1,0 +1,10 @@
+<view class="container">
+  <view class="card">
+    <view class="field"><text>活动标题</text><input placeholder="如：华南校友秋季徒步" data-k="title" bindinput="onInput" /></view>
+    <view class="field"><text>活动地点</text><input placeholder="请输入具体地点" data-k="location" bindinput="onInput" /></view>
+    <view class="field"><text>开始时间</text><input placeholder="2026-12-28 09:00" data-k="start_time" bindinput="onInput" /></view>
+    <view class="field"><text>结束时间</text><input placeholder="2026-12-28 17:00" data-k="end_time" bindinput="onInput" /></view>
+    <view class="field"><text>人数上限</text><input type="number" placeholder="100" data-k="capacity" bindinput="onInput" /></view>
+    <view class="btn-primary" bindtap="onSubmit">发布活动</view>
+  </view>
+</view>

@@ -1,0 +1,7 @@
+<view class="container">
+  <view class="card" wx:for="{{items}}" wx:key="id">
+    <view class="section-header"><text class="section-title" style="font-size:28rpx;">{{item.label}}</text><text class="tag">{{item.status}}</text></view>
+    <view style="font-size:24rpx;color:#64748B;">{{item.detail}}</view>
+  </view>
+  <view wx:if="{{!items.length}}" class="empty-state">目前还没有我的申请</view>
+</view>
