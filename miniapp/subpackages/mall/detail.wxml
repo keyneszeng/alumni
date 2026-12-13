@@ -1,0 +1,40 @@
+<view class="detail-wrap" wx:if="{{product}}">
+  <view class="banner-box">{{product.title}}</view>
+  <view class="card">
+    <view class="price-box">
+      <text class="badge">认证校友价</text>
+      <text class="price-alumni">¥{{selectedSku ? selectedSku.alumni_price : 0}}</text>
+      <text class="price-public">公开价 ¥{{selectedSku ? selectedSku.public_price : 0}}</text>
+    </view>
+    <view class="title">{{product.title}}</view>
+    <view class="sub">{{product.subtitle}}</view>
+    <view class="buyer-tip">{{product.is_certified_buyer ? '您已完成校友认证，下单自动享校友专享价' : '完成学籍认证后下单即可立享校友专享折扣'}}</view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">选择规格 (SKU)</view>
+    <view class="sku-list">
+      <view class="sku-chip {{selectedSku && selectedSku.id === item.id ? 'sku-on' : ''}}" wx:for="{{product.skus}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelectSku">
+        {{item.spec_name}} (余 {{item.stock}})
+      </view>
+    </view>
+    <view class="qty-row">
+      <text>购买数量</text>
+      <view class="stepper">
+        <view class="step-btn" bindtap="decQty">-</view>
+        <text class="step-num">{{quantity}}</text>
+        <view class="step-btn" bindtap="incQty">+</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">商品图文详情</view>
+    <view class="detail-desc">{{product.detail || '星辰大学校友会官方定制文创，品质保障。'}}</view>
+  </view>
+
+  <view class="bottom-bar">
+    <view class="btn-cart" bindtap="onAddToCart">加入购物车</view>
+    <view class="btn-buy" bindtap="onBuyNow">立即购买</view>
+  </view>
+</view>

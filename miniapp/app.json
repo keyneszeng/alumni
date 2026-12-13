@@ -48,6 +48,17 @@
       "pages": [
         "index"
       ]
+    },
+    {
+      "root": "subpackages/mall",
+      "name": "mall",
+      "pages": [
+        "index",
+        "detail",
+        "checkout",
+        "order-detail",
+        "address"
+      ]
     }
   ],
   "window": {

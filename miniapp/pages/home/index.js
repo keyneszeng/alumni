@@ -28,6 +28,7 @@ Page({
   goReturn() { wx.navigateTo({ url: '/pages/campus-return/index' }); },
   goMatch() { wx.navigateTo({ url: '/pages/alumni/match' }); },
   goDonation() { wx.navigateTo({ url: '/subpackages/donation/index' }); },
+  goMall() { wx.navigateTo({ url: '/subpackages/mall/index' }); },
   goNews() { wx.navigateTo({ url: '/pages/news/index' }); },
   goActivities() { wx.switchTab({ url: '/pages/activity/index' }); },
   goSpotlights() { wx.navigateTo({ url: '/pages/spotlight/index' }); }

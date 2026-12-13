@@ -1,0 +1,9 @@
+.wrap { background: #F4F7FB; min-height: 100vh; padding: 20rpx; }
+.card { background: #FFFFFF; border-radius: 14rpx; padding: 24rpx; margin-bottom: 18rpx; }
+.row-top { display: flex; justify-content: space-between; align-items: center; }
+.name { font-size: 28rpx; font-weight: 700; color: #0F172A; }
+.def-tag { font-size: 20rpx; background: #DBEAFE; color: #1D4ED8; padding: 4rpx 10rpx; border-radius: 6rpx; }
+.detail { font-size: 24rpx; color: #475569; margin-top: 8rpx; }
+.sec-title { font-size: 28rpx; font-weight: 700; color: #1E3A5F; margin-bottom: 16rpx; }
+.ipt { background: #F8FAFC; border: 1rpx solid #E2E8F0; border-radius: 10rpx; padding: 16rpx; font-size: 26rpx; margin-bottom: 14rpx; }
+.btn-save { background: #1E3A5F; color: #FFFFFF; text-align: center; padding: 20rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; margin-top: 8rpx; }

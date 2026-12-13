@@ -17,6 +17,7 @@
     <view class="kk-item" bindtap="goReturn"><view class="kk-icon">校</view><text>校友返校</text></view>
     <view class="kk-item" bindtap="goMatch"><view class="kk-icon">友</view><text>遇见校友</text></view>
     <view class="kk-item" bindtap="goDonation"><view class="kk-icon">捐</view><text>校友捐赠</text></view>
+    <view class="kk-item" bindtap="goMall"><view class="kk-icon">购</view><text>校友商城</text></view>
   </view>
 
   <view class="card">

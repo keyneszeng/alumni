@@ -8,6 +8,8 @@ Page({
       wx.showModal({ title: '动态入校核验码 (60秒有效)', content: res.qr_payload, showCancel: false });
     });
   },
+  goMallOrders() { wx.navigateTo({ url: '/subpackages/mall/index?tab=orders' }); },
+  goMallAddress() { wx.navigateTo({ url: '/subpackages/mall/address' }); },
   goApps() { wx.navigateTo({ url: '/pages/mine/applications' }); },
   goMessages() { wx.navigateTo({ url: '/pages/mine/messages' }); },
   goCard() { wx.navigateTo({ url: '/pages/mine/card' }); },

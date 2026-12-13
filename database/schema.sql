@@ -417,3 +417,111 @@ CREATE TABLE IF NOT EXISTS `vote_records` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_vote_user` (`vote_id`, `user_id`)
 ) ENGINE=InnoDB COMMENT='校友投票记录表';
+
+-- ============================================================================
+-- 小程序商城板块 (校友文创与福利严选 · 7 张核心电商表，商业主体独立收款隔离)
+-- ============================================================================
+
+-- 27. 商城商品分类表
+CREATE TABLE IF NOT EXISTS `mall_categories` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(60) NOT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `status` ENUM('ACTIVE', 'DISABLED') NOT NULL DEFAULT 'ACTIVE',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB COMMENT='商城商品分类表';
+
+-- 28. 商城商品 SPU 表
+CREATE TABLE IF NOT EXISTS `mall_products` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `category_id` BIGINT UNSIGNED NOT NULL,
+  `title` VARCHAR(160) NOT NULL,
+  `subtitle` VARCHAR(255) DEFAULT '',
+  `cover_url` VARCHAR(255) DEFAULT '',
+  `detail_html` TEXT,
+  `is_alumni_exclusive` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否支持认证校友专享折扣',
+  `status` ENUM('ON_SALE', 'OFF_SALE') NOT NULL DEFAULT 'ON_SALE',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cat_status` (`category_id`, `status`)
+) ENGINE=InnoDB COMMENT='商城商品SPU主表';
+
+-- 29. 商城多规格 SKU 与库存表
+CREATE TABLE IF NOT EXISTS `mall_skus` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `product_id` BIGINT UNSIGNED NOT NULL,
+  `spec_name` VARCHAR(120) NOT NULL COMMENT '规格描述(如 藏青/L码)',
+  `public_price` DECIMAL(10, 2) NOT NULL COMMENT '公开零售价',
+  `alumni_price` DECIMAL(10, 2) NOT NULL COMMENT '认证校友专享价',
+  `stock` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '实时可售库存',
+  `sales_count` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '累计销量',
+  `version` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+  PRIMARY KEY (`id`),
+  KEY `idx_product` (`product_id`)
+) ENGINE=InnoDB COMMENT='商品多规格SKU与库存表';
+
+-- 30. 购物车表
+CREATE TABLE IF NOT EXISTS `mall_cart_items` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `sku_id` BIGINT UNSIGNED NOT NULL,
+  `quantity` INT UNSIGNED NOT NULL DEFAULT 1,
+  `selected` TINYINT(1) NOT NULL DEFAULT 1,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_sku` (`user_id`, `sku_id`)
+) ENGINE=InnoDB COMMENT='校友商城购物车表';
+
+-- 31. 收货地址表
+CREATE TABLE IF NOT EXISTS `mall_addresses` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `receiver_name` VARCHAR(50) NOT NULL,
+  `receiver_phone` VARCHAR(20) NOT NULL,
+  `region` VARCHAR(100) NOT NULL,
+  `detail_address` VARCHAR(255) NOT NULL,
+  `is_default` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB COMMENT='校友收货地址表';
+
+-- 32. 商城订单表 (商业经营主体收款隔离)
+CREATE TABLE IF NOT EXISTS `mall_orders` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_no` VARCHAR(40) NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `merchant_channel` VARCHAR(32) NOT NULL DEFAULT 'MALL_COMMERCIAL' COMMENT '与公益基金会商户号隔离',
+  `receiver_name` VARCHAR(50) NOT NULL,
+  `receiver_phone` VARCHAR(20) NOT NULL,
+  `shipping_address` VARCHAR(320) NOT NULL,
+  `original_amount` DECIMAL(10, 2) NOT NULL,
+  `discount_amount` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `shipping_fee` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `pay_amount` DECIMAL(10, 2) NOT NULL,
+  `status` ENUM('UNPAID', 'PAID', 'SHIPPED', 'COMPLETED', 'REFUND_REQUESTED', 'REFUNDED', 'CLOSED') NOT NULL DEFAULT 'UNPAID',
+  `carrier` VARCHAR(60) DEFAULT '' COMMENT '物流公司',
+  `tracking_no` VARCHAR(64) DEFAULT '' COMMENT '物流单号',
+  `refund_reason` VARCHAR(255) DEFAULT '',
+  `expires_at` DATETIME NOT NULL COMMENT '未支付自动关单时间',
+  `paid_at` DATETIME DEFAULT NULL,
+  `shipped_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_order_no` (`order_no`),
+  KEY `idx_user_status` (`user_id`, `status`),
+  KEY `idx_expire` (`status`, `expires_at`)
+) ENGINE=InnoDB COMMENT='校友文创商城订单表';
+
+-- 33. 商城订单明细快照表
+CREATE TABLE IF NOT EXISTS `mall_order_items` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id` BIGINT UNSIGNED NOT NULL,
+  `product_id` BIGINT UNSIGNED NOT NULL,
+  `sku_id` BIGINT UNSIGNED NOT NULL,
+  `product_title` VARCHAR(160) NOT NULL,
+  `spec_name` VARCHAR(120) NOT NULL,
+  `unit_price` DECIMAL(10, 2) NOT NULL,
+  `quantity` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_order_id` (`order_id`)
+) ENGINE=InnoDB COMMENT='商城订单商品快照表';

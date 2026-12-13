@@ -1,0 +1,18 @@
+<view class="wrap">
+  <view class="card" wx:for="{{addresses}}" wx:key="id">
+    <view class="row-top">
+      <text class="name">{{item.receiver_name}} {{item.receiver_phone}}</text>
+      <text class="def-tag" wx:if="{{item.is_default}}">默认</text>
+    </view>
+    <view class="detail">{{item.region}}{{item.detail_address}}</view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">新增收货地址</view>
+    <input class="ipt" placeholder="收件人姓名" value="{{form.receiver_name}}" data-field="receiver_name" bindinput="onInput" />
+    <input class="ipt" placeholder="手机号码" value="{{form.receiver_phone}}" data-field="receiver_phone" bindinput="onInput" />
+    <input class="ipt" placeholder="省市区（如：北京市海淀区）" value="{{form.region}}" data-field="region" bindinput="onInput" />
+    <input class="ipt" placeholder="详细街道门牌号" value="{{form.detail_address}}" data-field="detail_address" bindinput="onInput" />
+    <view class="btn-save" bindtap="onSave">保存并设为默认地址</view>
+  </view>
+</view>

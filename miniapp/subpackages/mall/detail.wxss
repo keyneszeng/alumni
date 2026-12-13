@@ -1,0 +1,22 @@
+.detail-wrap { background: #F4F7FB; min-height: 100vh; padding-bottom: 120rpx; }
+.banner-box { height: 320rpx; background: linear-gradient(135deg, #1E3A5F, #33658A); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 34rpx; font-weight: 700; padding: 30rpx; text-align: center; }
+.card { background: #FFFFFF; margin: 18rpx 20rpx; padding: 24rpx; border-radius: 14rpx; }
+.price-box { display: flex; align-items: baseline; }
+.badge { background: #FEF3C7; color: #B45309; font-size: 22rpx; padding: 4rpx 10rpx; border-radius: 6rpx; margin-right: 10rpx; }
+.price-alumni { font-size: 40rpx; font-weight: 700; color: #DC2626; }
+.price-public { font-size: 24rpx; color: #94A3B8; text-decoration: line-through; margin-left: 14rpx; }
+.title { font-size: 32rpx; font-weight: 700; color: #0F172A; margin-top: 14rpx; }
+.sub { font-size: 24rpx; color: #64748B; margin-top: 8rpx; }
+.buyer-tip { margin-top: 14rpx; background: #EFF6FF; color: #1D4ED8; font-size: 22rpx; padding: 10rpx 14rpx; border-radius: 8rpx; }
+.sec-title { font-size: 28rpx; font-weight: 700; color: #1E3A5F; margin-bottom: 16rpx; }
+.sku-list { display: flex; flex-wrap: wrap; gap: 14rpx; }
+.sku-chip { padding: 12rpx 20rpx; border: 2rpx solid #CBD5E1; border-radius: 10rpx; font-size: 24rpx; color: #334155; }
+.sku-on { border-color: #1E3A5F; background: #EFF6FF; color: #1E3A5F; font-weight: 700; }
+.qty-row { display: flex; justify-content: space-between; align-items: center; margin-top: 24rpx; font-size: 26rpx; }
+.stepper { display: flex; align-items: center; }
+.step-btn { width: 52rpx; height: 52rpx; background: #F1F5F9; text-align: center; line-height: 52rpx; border-radius: 8rpx; font-size: 30rpx; }
+.step-num { width: 68rpx; text-align: center; font-weight: 600; }
+.detail-desc { font-size: 26rpx; color: #475569; line-height: 1.6; }
+.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #FFFFFF; padding: 16rpx 20rpx; border-top: 1rpx solid #E2E8F0; gap: 16rpx; }
+.btn-cart { flex: 1; text-align: center; padding: 20rpx; border-radius: 10rpx; background: #E0F2FE; color: #0369A1; font-size: 28rpx; font-weight: 600; }
+.btn-buy { flex: 1; text-align: center; padding: 20rpx; border-radius: 10rpx; background: #1E3A5F; color: #FFFFFF; font-size: 28rpx; font-weight: 600; }

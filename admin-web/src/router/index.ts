@@ -5,6 +5,7 @@ import DashboardView from '../views/DashboardView.vue';
 import RegistryAuthView from '../views/RegistryAuthView.vue';
 import ContentCmsView from '../views/ContentCmsView.vue';
 import TicketManageView from '../views/TicketManageView.vue';
+import MallManageView from '../views/MallManageView.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -18,7 +19,8 @@ const router = createRouter({
         { path: 'dashboard', name: 'Dashboard', component: DashboardView },
         { path: 'registry-auth', name: 'RegistryAuth', component: RegistryAuthView },
         { path: 'cms', name: 'ContentCms', component: ContentCmsView },
-        { path: 'tickets', name: 'TicketManage', component: TicketManageView }
+        { path: 'tickets', name: 'TicketManage', component: TicketManageView },
+        { path: 'mall', name: 'MallManage', component: MallManageView }
       ]
     }
   ]

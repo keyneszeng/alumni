@@ -26,3 +26,19 @@ INSERT INTO `learning_courses` (`title`, `category`, `instructor`, `is_featured`
 ('产品视觉与品牌设计实战', 'DESIGN', '苏婉清（2015级校友）', 1, 142),
 ('新媒体增长与私域运营策略', 'MARKETING', '陈思琪（2017级校友）', 0, 96),
 ('PMP 项目管理认证冲刺精讲', 'CERTIFICATION', '李导师', 0, 165);
+
+INSERT INTO `mall_categories` (`name`, `sort_order`) VALUES
+('校园文创', 1), ('校庆纪念', 2), ('校友企业严选', 3), ('运动周边', 4);
+
+INSERT INTO `mall_products` (`category_id`, `title`, `subtitle`, `is_alumni_exclusive`, `status`) VALUES
+(1, '星辰大学典藏校徽纪念礼盒', '精工珐琅校徽 + 书签 + 定制礼袋', 1, 'ON_SALE'),
+(2, '校庆限定版纯棉文化卫衣', '420g 重磅纯棉，胸口刺绣校训徽章', 1, 'ON_SALE'),
+(3, '校友企业严选·高山有机明前绿茶礼盒', '校友直供产地直发，附赠定制校友贺卡', 1, 'ON_SALE'),
+(4, '星辰校友杯定制速干运动 Polo 衫', '透气排汗面料，校友赛事推荐款', 1, 'ON_SALE');
+
+INSERT INTO `mall_skus` (`product_id`, `spec_name`, `public_price`, `alumni_price`, `stock`, `sales_count`) VALUES
+(1, '典藏蓝金礼盒装', 128.00, 98.00, 120, 64),
+(2, '藏青色 / L码', 199.00, 159.00, 50, 38),
+(2, '藏青色 / XL码', 199.00, 159.00, 40, 29),
+(3, '250g 礼盒装', 268.00, 218.00, 80, 45),
+(4, '经典白 / L码', 139.00, 109.00, 60, 51);

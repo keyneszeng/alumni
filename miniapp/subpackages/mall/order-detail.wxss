@@ -1,0 +1,17 @@
+.wrap { background: #F4F7FB; min-height: 100vh; padding-bottom: 60rpx; }
+.status-banner { background: #1E3A5F; color: #FFFFFF; padding: 32rpx 24rpx; }
+.status-text { font-size: 34rpx; font-weight: 700; }
+.status-sub { font-size: 22rpx; opacity: 0.85; margin-top: 8rpx; }
+.card { background: #FFFFFF; margin: 18rpx 20rpx; padding: 24rpx; border-radius: 14rpx; }
+.sec-title { font-size: 28rpx; font-weight: 700; color: #1E3A5F; margin-bottom: 14rpx; }
+.line { font-size: 25rpx; color: #334155; margin-bottom: 8rpx; }
+.item-row { display: flex; justify-content: space-between; padding: 12rpx 0; border-bottom: 1rpx solid #F1F5F9; }
+.it-title { font-size: 26rpx; font-weight: 600; color: #0F172A; }
+.it-spec { font-size: 22rpx; color: #64748B; }
+.it-price { font-size: 26rpx; color: #1E293B; }
+.summary-line { display: flex; justify-content: space-between; font-size: 25rpx; color: #475569; margin-top: 10rpx; }
+.disc { color: #059669; }
+.total { font-size: 30rpx; font-weight: 700; color: #DC2626; padding-top: 12rpx; border-top: 1rpx solid #E2E8F0; }
+.actions { padding: 16rpx 24rpx; display: flex; flex-direction: column; gap: 16rpx; }
+.btn-primary { background: #1E3A5F; color: #FFFFFF; text-align: center; padding: 20rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; }
+.btn-warn { background: #FEF2F2; color: #DC2626; border: 1rpx solid #FCA5A5; text-align: center; padding: 20rpx; border-radius: 10rpx; font-size: 28rpx; font-weight: 600; }

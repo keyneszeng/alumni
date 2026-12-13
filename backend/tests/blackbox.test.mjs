@@ -490,3 +490,401 @@ test('BB-12: 账号安全（密码长度校验、手机号格式校验）与校�
   assert.equal(spots.status, 200);
   assert.ok(spots.json.data.length >= 2);
 });
+
+test('BB-13: 校友商城完整闭环（公开价vs校友价、购物车、商业商户下单、发货、收货、售后退款与库存回滚）', async () => {
+  // 未认证访客看到公开价
+  const guestLogin = await req('/api/auth/wx-login', {
+    method: 'POST',
+    body: JSON.stringify({ code: 'mall_guest_01' })
+  });
+  const guestAuth = { Authorization: `Bearer ${guestLogin.json.data.token}` };
+  const guestProds = await req('/api/mall/products', { headers: guestAuth });
+  assert.equal(guestProds.status, 200);
+  const p1Guest = guestProds.json.data.find((p) => p.id === 1);
+  assert.equal(p1Guest.effective_price, p1Guest.min_public_price);
+
+  // 认证校友看到校友专享价
+  const certLogin = await req('/api/auth/wx-login', {
+    method: 'POST',
+    body: JSON.stringify({ code: 'demo_certified' })
+  });
+  const certAuth = { Authorization: `Bearer ${certLogin.json.data.token}` };
+  const certProds = await req('/api/mall/products', { headers: certAuth });
+  const p1Cert = certProds.json.data.find((p) => p.id === 1);
+  assert.equal(p1Cert.effective_price, p1Cert.min_alumni_price);
+  assert.ok(p1Cert.min_alumni_price < p1Cert.min_public_price);
+
+  // 购物车加入并结算（购买 2 件 SKU 1，校友价 98*2=196 >= 150 包邮，原价 128*2=256，立减 60）
+  const detailBefore = (await req('/api/mall/products/1', { headers: certAuth })).json.data;
+  const stockBefore = detailBefore.skus.find((s) => s.id === 1).stock;
+
+  const addCart = await req('/api/mall/cart', {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({ sku_id: 1, quantity: 2 })
+  });
+  assert.equal(addCart.status, 200);
+  const cartBefore = (await req('/api/mall/cart', { headers: certAuth })).json.data;
+  assert.ok(cartBefore.some((c) => c.sku_id === 1 && c.quantity >= 2));
+
+  const orderRes = await req('/api/mall/orders', {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({
+      items: [{ sku_id: 1, quantity: 2 }],
+      address_id: 1,
+      from_cart: true
+    })
+  });
+  assert.equal(orderRes.status, 201);
+  const order = orderRes.json.data.order;
+  assert.equal(order.merchant_channel, 'MALL_COMMERCIAL');
+  assert.equal(order.original_amount, 256);
+  assert.equal(order.discount_amount, 60);
+  assert.equal(order.shipping_fee, 0);
+  assert.equal(order.pay_amount, 196);
+
+  // 下单后购物车已清理且库存预占扣减
+  const cartAfter = (await req('/api/mall/cart', { headers: certAuth })).json.data;
+  assert.ok(!cartAfter.some((c) => c.sku_id === 1));
+  const stockReserved = (await req('/api/mall/products/1', { headers: certAuth })).json.data.skus.find((s) => s.id === 1).stock;
+  assert.equal(stockReserved, stockBefore - 2);
+
+  // 微信支付回调
+  const payRes = await req('/api/mall/wxpay-callback', {
+    method: 'POST',
+    body: JSON.stringify({ order_no: order.order_no })
+  });
+  assert.equal(payRes.status, 200);
+  assert.equal(payRes.json.data.status, 'PAID');
+
+  // 普通用户无权执行发货 (403)
+  const unauthShip = await req(`/api/admin/mall/orders/${order.order_no}/ship`, {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({ carrier: '顺丰速运', tracking_no: 'SF0001' })
+  });
+  assert.equal(unauthShip.status, 403);
+
+  // 管理员发货 -> 用户申请退款 -> 管理员同意退款并校验库存回滚
+  const adminLogin = await req('/api/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ username: 'admin', password: 'Admin@2026' })
+  });
+  const adminAuth = { Authorization: `Bearer ${adminLogin.json.data.token}` };
+
+  const shipRes = await req(`/api/admin/mall/orders/${order.order_no}/ship`, {
+    method: 'POST',
+    headers: adminAuth,
+    body: JSON.stringify({ carrier: '顺丰速运', tracking_no: 'SF20261213001' })
+  });
+  assert.equal(shipRes.status, 200);
+  assert.equal(shipRes.json.data.status, 'SHIPPED');
+
+  const refundApply = await req(`/api/mall/orders/${order.order_no}/refund`, {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({ reason: '尺码/礼盒调整申请退款' })
+  });
+  assert.equal(refundApply.status, 200);
+  assert.equal(refundApply.json.data.status, 'REFUND_REQUESTED');
+
+  const refundApprove = await req(`/api/admin/mall/orders/${order.order_no}/refund-review`, {
+    method: 'POST',
+    headers: adminAuth,
+    body: JSON.stringify({ decision: 'APPROVE' })
+  });
+  assert.equal(refundApprove.status, 200);
+  assert.equal(refundApprove.json.data.status, 'REFUNDED');
+
+  const stockRestored = (await req('/api/mall/products/1', { headers: certAuth })).json.data.skus.find((s) => s.id === 1).stock;
+  assert.equal(stockRestored, stockBefore);
+});
+
+test('BB-14: 商城超时未支付自动关闭释放库存与异常下单拦截', async () => {
+  const certLogin = await req('/api/auth/wx-login', {
+    method: 'POST',
+    body: JSON.stringify({ code: 'demo_certified' })
+  });
+  const certAuth = { Authorization: `Bearer ${certLogin.json.data.token}` };
+
+  // 非法数量 / 不存在 SKU 拦截
+  const badQty = await req('/api/mall/orders', {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({ items: [{ sku_id: 2, quantity: -1 }], address_id: 1 })
+  });
+  assert.equal(badQty.status, 400);
+
+  const badSku = await req('/api/mall/orders', {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({ items: [{ sku_id: 99999, quantity: 1 }], address_id: 1 })
+  });
+  assert.equal(badSku.status, 404);
+
+  // 创建立即过期订单 (expire_seconds: 0) -> 扫描关闭 -> 库存释放 -> 无法继续支付 (409)
+  const stockBefore = (await req('/api/mall/products/2', { headers: certAuth })).json.data.skus.find((s) => s.id === 2).stock;
+  const expOrderRes = await req('/api/mall/orders', {
+    method: 'POST',
+    headers: certAuth,
+    body: JSON.stringify({ items: [{ sku_id: 2, quantity: 3 }], address_id: 1, expire_seconds: 0 })
+  });
+  assert.equal(expOrderRes.status, 201);
+  const expOrderNo = expOrderRes.json.data.order.order_no;
+
+  const sweep = await req('/api/mall/orders/expire-sweep', { method: 'POST' });
+  assert.equal(sweep.status, 200);
+  assert.ok(sweep.json.data.closed_count >= 1);
+
+  const stockAfterSweep = (await req('/api/mall/products/2', { headers: certAuth })).json.data.skus.find((s) => s.id === 2).stock;
+  assert.equal(stockAfterSweep, stockBefore);
+
+  const latePay = await req('/api/mall/wxpay-callback', {
+    method: 'POST',
+    body: JSON.stringify({ order_no: expOrderNo })
+  });
+  assert.equal(latePay.status, 409);
+});
+
+test('BB-15: 唯一账号跨全板块端到端联动顺畅度测试（访客->认证->社交/组织/班级->活动->校园服务->公益捐赠->商业商城->全局统计与站内信一致）', async () => {
+  // 0. 管理员预先导入该唯一测试账号对应的学籍库记录
+  const adminLogin = await req('/api/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ username: 'admin', password: 'Admin@2026' })
+  });
+  const adminAuth = { Authorization: `Bearer ${adminLogin.json.data.token}` };
+  await req('/api/admin/registry/import', {
+    method: 'POST',
+    headers: adminAuth,
+    body: JSON.stringify({
+      records: [{
+        student_no: '202188001',
+        real_name: '陆星河',
+        enrollment_year: 2017,
+        graduation_year: 2021,
+        college: '信息工程学院',
+        major: '人工智能',
+        class_name: '智能1701班'
+      }]
+    })
+  });
+
+  // 1. 全新唯一账号登录（初始访客态）
+  const login = await req('/api/auth/wx-login', {
+    method: 'POST',
+    body: JSON.stringify({ code: 'unique_journey_user_2026' })
+  });
+  assert.equal(login.status, 200);
+  const token = login.json.data.token;
+  const auth = { Authorization: `Bearer ${token}` };
+  const uid = login.json.data.user.id;
+  assert.equal(login.json.data.user.auth_status, 0);
+
+  // 初始个人中心统计全部归零，且访问受限模块（校友名录/入校码）被 403 拦截，商城仅展示公开价
+  const ov0 = (await req('/api/mine/overview', { headers: auth })).json.data;
+  assert.equal(ov0.stats.wallet_count, 0);
+  assert.equal(ov0.stats.my_org_count, 0);
+  assert.equal(ov0.stats.my_order_count, 0);
+  assert.equal((await req('/api/alumni/directory', { headers: auth })).status, 403);
+  const prodGuest = (await req('/api/mall/products', { headers: auth })).json.data.find((p) => p.id === 1);
+  assert.equal(prodGuest.effective_price, prodGuest.min_public_price);
+
+  // 2. 学籍库自动认证 -> 秒发电子校友卡 -> 自动加入校友总会 -> 收到站内信 -> 商城自动切校友价
+  const verify = await req('/api/auth/verify-alumni', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      real_name: '陆星河',
+      student_no: '202188001',
+      graduation_year: 2021,
+      college: '信息工程学院'
+    })
+  });
+  assert.equal(verify.status, 200);
+  assert.equal(verify.json.data.mode, 'AUTO');
+  assert.equal(verify.json.data.auth_status, 2);
+  assert.ok(verify.json.data.alumni_card_no);
+
+  // 认证后立即解锁入校动态核验码、校友名录与商城校友专享价
+  assert.equal((await req('/api/mine/card-qrcode', { headers: auth })).status, 200);
+  assert.equal((await req('/api/alumni/directory', { headers: auth })).status, 200);
+  const prodAlumni = (await req('/api/mall/products', { headers: auth })).json.data.find((p) => p.id === 1);
+  assert.equal(prodAlumni.effective_price, prodAlumni.min_alumni_price);
+
+  // 3. 个人资料完善与隐私联动
+  const prof = await req('/api/mine/profile', {
+    method: 'PUT',
+    headers: auth,
+    body: JSON.stringify({
+      avatar_url: 'https://cdn.example.com/luxinghe.png',
+      gender: '男',
+      birthday: '1999-06-18',
+      hometown: '浙江杭州',
+      phone: '13820218801',
+      email: 'luxinghe@example.com',
+      company: '星河智算科技',
+      job_title: '算法架构师',
+      industry: '人工智能',
+      address: '北京市海淀区星辰科技园 8 号楼',
+      city: '北京',
+      interests: 'AI,马拉松'
+    })
+  });
+  assert.equal(prof.status, 200);
+  assert.ok(prof.json.data.profile_completeness > ov0.user.profile_completeness);
+  assert.ok(prof.json.data.profile_completeness >= 75);
+
+  // 4. 组织与班级空间联动（加入分会 + 留言 + 上传相册 + 加入已有班级）
+  const joinOrg = await req('/api/organizations/2/join', { method: 'POST', headers: auth });
+  assert.equal(joinOrg.status, 200);
+  await req('/api/organizations/2/messages', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({ content: '2021届信息工程学院陆星河向北京分会报到！' })
+  });
+  await req('/api/organizations/2/albums', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({ title: '北京分会秋季沙龙合影', photo_urls: ['/assets/salon.jpg'] })
+  });
+  const joinCls = await req('/api/services/classes/1/join', { method: 'POST', headers: auth });
+  assert.equal(joinCls.status, 200);
+
+  // 5. 活动发布与我的活动联动
+  const evRes = await req('/api/events', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      title: '校友 AI 技术实战夜话',
+      location: '海淀校友创客空间',
+      start_time: '2026-12-28 19:00',
+      end_time: '2026-12-28 21:30',
+      capacity: 30
+    })
+  });
+  assert.equal(evRes.status, 201);
+
+  // 6. 校园服务联动（返校预约 + 管理员审批推送站内信 + 证书补办工单 + 课程报名）
+  const retRes = await req('/api/services/campus-return', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      visit_date: '2026-12-25',
+      visitor_count: 6,
+      group_name: '智能1701班返校小队',
+      contact_phone: '13820218801',
+      visit_purpose: '毕业五周年母校合影'
+    })
+  });
+  assert.equal(retRes.status, 201);
+  const retReview = await req(`/api/admin/campus-return/${retRes.json.data.id}/review`, {
+    method: 'POST',
+    headers: adminAuth,
+    body: JSON.stringify({ decision: 'APPROVED', remark: '欢迎校友返校' })
+  });
+  assert.equal(retReview.status, 200);
+
+  const certRes = await req('/api/services/certificate-tickets', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      ticket_type: '成绩单英文公证补办',
+      delivery_method: 'EXPRESS',
+      shipping_address: '北京市海淀区星辰科技园 8 号楼'
+    })
+  });
+  assert.equal(certRes.status, 201);
+
+  const enrollRes = await req('/api/services/courses/1/enroll', { method: 'POST', headers: auth });
+  assert.equal(enrollRes.status, 200);
+
+  // 7. 社交与互动（换名片 + 投票 + 邀请码 + 反馈）
+  assert.equal((await req('/api/mine/cards/exchange', { method: 'POST', headers: auth, body: JSON.stringify({ target_user_id: 1, note: '校友会相识' }) })).status, 200);
+  assert.equal((await req('/api/votes/1/cast', { method: 'POST', headers: auth, body: JSON.stringify({ option_index: 0 }) })).status, 200);
+  assert.equal((await req('/api/mine/invites/generate', { method: 'POST', headers: auth })).status, 201);
+  assert.equal((await req('/api/mine/feedback', { method: 'POST', headers: auth, body: JSON.stringify({ category: '体验赞扬', content: '全板块联动非常丝滑' }) })).status, 201);
+
+  // 8. 校友捐赠（非营利商户通道 FOUNDATION_NONPROFIT）
+  const donOrder = await req('/api/donations/orders', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({ project_id: 1, amount: 200, is_anonymous: false })
+  });
+  assert.equal(donOrder.status, 201);
+  assert.equal(donOrder.json.data.pay_params.merchant_channel, 'FOUNDATION_NONPROFIT');
+  await req('/api/donations/wxpay-callback', {
+    method: 'POST',
+    body: JSON.stringify({ order_no: donOrder.json.data.order_no })
+  });
+  const myDonations = (await req('/api/donations/mine', { headers: auth })).json.data;
+  assert.equal(myDonations.length, 1);
+  assert.equal(myDonations[0].merchant_channel, 'FOUNDATION_NONPROFIT');
+
+  // 9. 校友文创商城（商业商户通道 MALL_COMMERCIAL：新增地址 -> 购物车 -> 下单享校友价 -> 支付 -> 管理员发货 -> 确认收货）
+  const addrRes = await req('/api/mall/addresses', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      receiver_name: '陆星河',
+      receiver_phone: '13820218801',
+      region: '北京市海淀区',
+      detail_address: '星辰科技园 8 号楼 1201',
+      is_default: true
+    })
+  });
+  assert.equal(addrRes.status, 201);
+  await req('/api/mall/cart', { method: 'POST', headers: auth, body: JSON.stringify({ sku_id: 2, quantity: 1 }) });
+  const mallOrderRes = await req('/api/mall/orders', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({
+      items: [{ sku_id: 2, quantity: 1 }],
+      address_id: addrRes.json.data.id,
+      from_cart: true
+    })
+  });
+  assert.equal(mallOrderRes.status, 201);
+  const mallOrder = mallOrderRes.json.data.order;
+  assert.equal(mallOrder.merchant_channel, 'MALL_COMMERCIAL');
+  assert.equal(mallOrder.pay_amount, 159); // 卫衣校友价 159 >= 150 包邮
+  await req('/api/mall/wxpay-callback', { method: 'POST', body: JSON.stringify({ order_no: mallOrder.order_no }) });
+  await req(`/api/admin/mall/orders/${mallOrder.order_no}/ship`, {
+    method: 'POST',
+    headers: adminAuth,
+    body: JSON.stringify({ carrier: '顺丰速运', tracking_no: 'SF99887766' })
+  });
+  const confirmRes = await req(`/api/mall/orders/${mallOrder.order_no}/confirm`, { method: 'POST', headers: auth });
+  assert.equal(confirmRes.status, 200);
+  assert.equal(confirmRes.json.data.status, 'COMPLETED');
+
+  // 10. 终极全局一致性校验：个人中心聚合统计、各子记录列表与自动站内信全部精准对齐
+  const ovFinal = (await req('/api/mine/overview', { headers: auth })).json.data;
+  assert.equal(ovFinal.user.id, uid);
+  assert.equal(ovFinal.stats.wallet_count, 1);
+  assert.equal(ovFinal.stats.card_holder_count, 1);
+  assert.equal(ovFinal.stats.my_org_count, 2); // 自动加入校友总会(1) + 主动加入北京分会(2)
+  assert.equal(ovFinal.stats.my_class_count, 1);
+  assert.equal(ovFinal.stats.my_event_count, 1);
+  assert.equal(ovFinal.stats.my_application_count, 3); // 学籍认证(1) + 返校预约(1) + 证书补办(1)
+  assert.equal(ovFinal.stats.my_order_count, 1);
+
+  // 验证「我的申请」「我的活动」「我的相册」「我的留言」「我的学习」「我的投票」「我的邀请」「我的消息」全部闭环有记录
+  const apps = (await req('/api/mine/applications', { headers: auth })).json.data;
+  assert.equal(apps.auth_applications.length, 1);
+  assert.equal(apps.campus_return_bookings.length, 1);
+  assert.equal(apps.campus_return_bookings[0].status, 'APPROVED');
+  assert.equal(apps.certificate_tickets.length, 1);
+
+  assert.equal((await req('/api/mine/events', { headers: auth })).json.data.length, 1);
+  assert.equal((await req('/api/mine/albums', { headers: auth })).json.data.length, 1);
+  assert.equal((await req('/api/mine/my-messages', { headers: auth })).json.data.length, 1);
+  assert.equal((await req('/api/mine/learning', { headers: auth })).json.data.length, 1);
+  assert.equal((await req('/api/mine/votes', { headers: auth })).json.data.length, 1);
+  assert.equal((await req('/api/mine/invites', { headers: auth })).json.data.length, 1);
+
+  const stationMsgs = (await req('/api/mine/messages', { headers: auth })).json.data;
+  assert.ok(stationMsgs.some((m) => m.title.includes('电子校友卡已签发')));
+  assert.ok(stationMsgs.some((m) => m.title.includes('返校预约审批通知')));
+  assert.ok(stationMsgs.some((m) => m.title.includes('商城订单已发货')));
+});

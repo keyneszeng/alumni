@@ -1,0 +1,24 @@
+<view class="wrap">
+  <view class="card" bindtap="goAddress">
+    <view class="sec-title">收货地址</view>
+    <block wx:if="{{selectedAddress}}">
+      <view class="addr-name">{{selectedAddress.receiver_name}} {{selectedAddress.receiver_phone}}</view>
+      <view class="addr-detail">{{selectedAddress.region}}{{selectedAddress.detail_address}}</view>
+    </block>
+    <view class="addr-empty" wx:else>点击添加或选择收货地址 &gt;</view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">商品清单 ({{payload.items.length}} 项)</view>
+    <view class="item-line" wx:for="{{payload.items}}" wx:key="sku_id">
+      <text>SKU #{{item.sku_id}}</text>
+      <text>× {{item.quantity}}</text>
+    </view>
+    <view class="notice">满 ¥150 包邮，认证校友下单自动享受校友专享价；订单 15 分钟未支付将自动关闭并释放库存。</view>
+    <view class="channel-box">结算商户：MALL_COMMERCIAL（校友会商业文创独立商户号，与非营利捐赠资金严格隔离）</view>
+  </view>
+
+  <view class="submit-bar">
+    <view class="btn-pay" bindtap="onSubmitOrder">微信支付下单</view>
+  </view>
+</view>

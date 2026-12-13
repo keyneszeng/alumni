@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const serverEntry = path.resolve(__dirname, '../src/server.mjs');
-const TEST_PORT = 34568;
+const TEST_PORT = 34600 + Math.floor(Math.random() * 1000);
 const BASE_URL = `http://127.0.0.1:${TEST_PORT}`;
 
 let child;
@@ -308,4 +308,91 @@ test('ST-05: 同一学号 15 并发争抢认证防重复签发压测', async () 
   const routedManual = claimResults.filter((r) => r.json?.data?.mode === 'MANUAL').length;
   assert.equal(autoApproved, 1, `Only 1 user may auto-claim student_no, got ${autoApproved}`);
   assert.equal(routedManual, 14, `Remaining 14 must route to manual review, got ${routedManual}`);
+});
+
+test('ST-06: 商城限量 SKU 25 并发抢购防超卖压测 (25 并发抢 5 件库存)', async () => {
+  const adminLogin = await req('/api/admin/login', {
+    method: 'POST',
+    body: JSON.stringify({ username: 'admin', password: 'Admin@2026' })
+  });
+  const adminAuth = { Authorization: `Bearer ${adminLogin.json.data.token}` };
+
+  // 上架限量 5 件的校庆典藏 SKU
+  const prodRes = await req('/api/admin/mall/products', {
+    method: 'POST',
+    headers: adminAuth,
+    body: JSON.stringify({
+      category_id: 1,
+      title: '校庆限量编号纪念章',
+      subtitle: '全球限量 5 套',
+      skus: [{ spec_name: '典藏编号版', public_price: 299, alumni_price: 199, stock: 5 }]
+    })
+  });
+  assert.equal(prodRes.status, 201);
+  const limitedProductId = prodRes.json.data.id;
+  const limitedSkuId = prodRes.json.data.skus[0].id;
+
+  // 创建 25 个并发买家并同步抢购
+  const buyerTokens = [];
+  for (let i = 0; i < 25; i++) {
+    const l = await req('/api/auth/wx-login', {
+      method: 'POST',
+      body: JSON.stringify({ code: `mall_flash_${i}` })
+    });
+    buyerTokens.push(l.json.data.token);
+  }
+
+  const orderResults = await Promise.all(
+    buyerTokens.map((tk, idx) =>
+      req('/api/mall/orders', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tk}` },
+        body: JSON.stringify({
+          items: [{ sku_id: limitedSkuId, quantity: 1 }],
+          receiver_name: `并发买家${idx}`,
+          receiver_phone: '13800001111',
+          shipping_address: '北京市海淀区星辰路 1 号'
+        })
+      })
+    )
+  );
+
+  const okOrders = orderResults.filter((r) => r.status === 201).length;
+  const soldOutOrders = orderResults.filter((r) => r.status === 400).length;
+  assert.equal(okOrders, 5, `Expected exactly 5 successful orders, got ${okOrders}`);
+  assert.equal(soldOutOrders, 20, `Expected exactly 20 sold-out rejections, got ${soldOutOrders}`);
+
+  const detail = (await req(`/api/mall/products/${limitedProductId}`)).json.data;
+  const finalSku = detail.skus.find((s) => s.id === limitedSkuId);
+  assert.equal(finalSku.stock, 0, 'Final stock must be strictly 0 without overselling');
+});
+
+test('ST-07: 商城订单 30 并发重复支付回调幂等压测', async () => {
+  const login = await req('/api/auth/wx-login', {
+    method: 'POST',
+    body: JSON.stringify({ code: 'demo_certified' })
+  });
+  const auth = { Authorization: `Bearer ${login.json.data.token}` };
+
+  const beforeSales = (await req('/api/mall/products/4', { headers: auth })).json.data.skus.find((s) => s.id === 5).sales_count;
+  const ord = await req('/api/mall/orders', {
+    method: 'POST',
+    headers: auth,
+    body: JSON.stringify({ items: [{ sku_id: 5, quantity: 2 }], address_id: 1 })
+  });
+  assert.equal(ord.status, 201);
+  const orderNo = ord.json.data.order.order_no;
+
+  const cbList = await Promise.all(
+    Array.from({ length: 30 }, () =>
+      req('/api/mall/wxpay-callback', {
+        method: 'POST',
+        body: JSON.stringify({ order_no: orderNo })
+      })
+    )
+  );
+  assert.ok(cbList.every((r) => r.status === 200));
+
+  const afterSales = (await req('/api/mall/products/4', { headers: auth })).json.data.skus.find((s) => s.id === 5).sales_count;
+  assert.equal(afterSales, beforeSales + 2, 'Sales count must increment exactly once under 30 concurrent callbacks');
 });

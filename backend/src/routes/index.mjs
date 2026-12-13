@@ -24,6 +24,18 @@ function computeEventStatus(ev) {
 }
 
 export function registerAllRoutes(router, store) {
+  function pushUserMessage(userId, title, content, msgType = 'SYSTEM') {
+    store.userMessages.unshift({
+      id: store.nextId(store.userMessages),
+      user_id: userId,
+      title,
+      content,
+      msg_type: msgType,
+      is_read: false,
+      created_at: new Date().toISOString()
+    });
+  }
+
   // 健康检查
   router.get('/api/health', (ctx) => {
     ctx.json(200, { code: 0, data: { status: 'ok', university: config.universityName, timestamp: new Date().toISOString() } });
@@ -146,6 +158,7 @@ export function registerAllRoutes(router, store) {
         created_at: new Date().toISOString(),
         reviewed_at: new Date().toISOString()
       });
+      pushUserMessage(ctx.user.id, '电子校友卡已签发', `恭喜您通过学籍自动认证，电子校友卡号：${ctx.user.alumni_card_no}，并已自动加入校友总会。`, 'AUTH');
       store.save();
       return ctx.json(200, {
         code: 0,
@@ -580,6 +593,20 @@ export function registerAllRoutes(router, store) {
     ctx.json(201, { code: 0, data: cls });
   });
 
+  router.post('/api/services/classes/:id/join', (ctx) => {
+    if (!requireCertified(ctx)) return;
+    const classId = Number(ctx.params.id);
+    const cls = store.classes.find((c) => c.id === classId);
+    if (!cls) return ctx.json(404, { code: 404, message: '班级不存在' });
+    if (!store.classMembers.some((m) => m.class_id === classId && m.user_id === ctx.user.id)) {
+      store.classMembers.push({ class_id: classId, user_id: ctx.user.id, joined_at: new Date().toISOString() });
+      cls.member_count += 1;
+      cls.cohesion_score += 5;
+      store.save();
+    }
+    ctx.json(200, { code: 0, message: '已加入班级空间', data: cls });
+  });
+
   router.get('/api/services/archive-guide', (ctx) => {
     ctx.json(200, {
       code: 0,
@@ -722,6 +749,7 @@ export function registerAllRoutes(router, store) {
     const record = {
       id: store.nextId(store.donationRecords),
       order_no: orderNo,
+      merchant_channel: 'FOUNDATION_NONPROFIT',
       project_id: project.id,
       user_id: ctx.user.id,
       donor_name: is_anonymous ? '爱心校友' : ctx.user.real_name,
@@ -740,6 +768,7 @@ export function registerAllRoutes(router, store) {
       data: {
         order_no: orderNo,
         pay_params: {
+          merchant_channel: 'FOUNDATION_NONPROFIT',
           timeStamp: String(Math.floor(Date.now() / 1000)),
           nonceStr: crypto.randomBytes(8).toString('hex'),
           package: `prepay_id=mock_${orderNo}`,
@@ -782,7 +811,8 @@ export function registerAllRoutes(router, store) {
           my_org_count: store.organizationMembers.filter((m) => m.user_id === uid).length,
           my_class_count: store.classMembers.filter((m) => m.user_id === uid).length,
           my_event_count: store.eventRegistrations.filter((r) => r.user_id === uid).length,
-          my_application_count: store.authApplications.filter((a) => a.user_id === uid).length + store.campusReturnBookings.filter((b) => b.user_id === uid).length
+          my_application_count: store.authApplications.filter((a) => a.user_id === uid).length + store.campusReturnBookings.filter((b) => b.user_id === uid).length + store.certificateTickets.filter((t) => t.user_id === uid).length,
+          my_order_count: store.mallOrders.filter((o) => o.user_id === uid).length
         }
       }
     });
@@ -897,7 +927,10 @@ export function registerAllRoutes(router, store) {
         event_count: store.events.length,
         total_donations: Number(totalDonations.toFixed(2)),
         pending_return_bookings: store.campusReturnBookings.filter((b) => b.status === 'PENDING').length,
-        pending_tickets: store.certificateTickets.filter((t) => t.status === 'PENDING').length
+        pending_tickets: store.certificateTickets.filter((t) => t.status === 'PENDING').length,
+        mall_order_count: store.mallOrders.length,
+        mall_gmv: Number(store.mallOrders.filter((o) => ['PAID', 'SHIPPED', 'COMPLETED'].includes(o.status)).reduce((s, o) => s + Number(o.pay_amount), 0).toFixed(2)),
+        pending_refund_count: store.mallOrders.filter((o) => o.status === 'REFUND_REQUESTED').length
       }
     });
   });
@@ -928,8 +961,15 @@ export function registerAllRoutes(router, store) {
         user.class_name = app.class_name;
         user.alumni_card_no = generateAlumniCardNo(app.graduation_year, user.id);
         user.profile_completeness = calculateProfileCompleteness(user);
+        if (!store.organizationMembers.some((m) => m.org_id === 1 && m.user_id === user.id)) {
+          store.organizationMembers.push({ org_id: 1, user_id: user.id, member_role: 'MEMBER', joined_at: new Date().toISOString() });
+          const generalOrg = store.organizations.find((o) => o.id === 1);
+          if (generalOrg) generalOrg.member_count += 1;
+        }
+        pushUserMessage(user.id, '学籍人工认证已通过', `您的电子校友卡已签发（卡号：${user.alumni_card_no}），现可畅享全部校友服务与商城校友专享价。`, 'AUTH');
       } else {
         user.auth_status = 3;
+        pushUserMessage(user.id, '学籍认证审核未通过', `原因：${app.review_remark || '请补充清晰的毕业证或学位证材料后重新提交'}`, 'AUTH');
       }
     }
     store.save();
@@ -1003,6 +1043,7 @@ export function registerAllRoutes(router, store) {
     if (!item) return ctx.json(404, { code: 404, message: '预约单不存在' });
     item.status = ctx.body.decision === 'APPROVED' ? 'APPROVED' : 'REJECTED';
     item.review_remark = ctx.body.remark || '';
+    pushUserMessage(item.user_id, '返校预约审批通知', `您预约于 ${item.visit_date} 的返校申请已${item.status === 'APPROVED' ? '审批通过' : '被驳回'}。`, 'SERVICE');
     store.save();
     ctx.json(200, { code: 0, data: item });
   });
@@ -1209,6 +1250,428 @@ export function registerAllRoutes(router, store) {
     ctx.user.profile_completeness = calculateProfileCompleteness(ctx.user);
     store.save();
     ctx.json(200, { code: 0, message: '手机号绑定更新成功', data: { phone: ctx.user.phone } });
+  });
+
+
+  // ==========================================================================
+  // 10. 小程序商城板块 (校友文创与福利严选 · 独立商业主体结算与库存防超卖)
+  // ==========================================================================
+  function sweepExpiredMallOrders() {
+    const now = Date.now();
+    let closedCount = 0;
+    for (const order of store.mallOrders) {
+      if (order.status === 'UNPAID' && new Date(order.expires_at).getTime() <= now) {
+        order.status = 'CLOSED';
+        for (const item of order.items) {
+          const sku = store.mallSkus.find((s) => s.id === item.sku_id);
+          if (sku) sku.stock += item.quantity;
+        }
+        closedCount += 1;
+      }
+    }
+    if (closedCount > 0) store.save();
+    return closedCount;
+  }
+
+  router.get('/api/mall/categories', (ctx) => {
+    ctx.json(200, { code: 0, data: store.mallCategories });
+  });
+
+  router.get('/api/mall/products', (ctx) => {
+    sweepExpiredMallOrders();
+    const { category_id, keyword } = ctx.query;
+    const isCertified = ctx.user && ctx.user.auth_status === 2;
+    let list = store.mallProducts.filter((p) => p.status === 'ON_SALE');
+    if (category_id && category_id !== 'ALL') {
+      list = list.filter((p) => p.category_id === Number(category_id));
+    }
+    if (keyword) {
+      list = list.filter((p) => p.title.includes(keyword) || p.subtitle.includes(keyword));
+    }
+    const enriched = list.map((p) => {
+      const skus = store.mallSkus.filter((s) => s.product_id === p.id);
+      const minPublic = skus.length ? Math.min(...skus.map((s) => s.public_price)) : 0;
+      const minAlumni = skus.length ? Math.min(...skus.map((s) => s.alumni_price)) : 0;
+      const totalStock = skus.reduce((sum, s) => sum + s.stock, 0);
+      const totalSales = skus.reduce((sum, s) => sum + s.sales_count, 0);
+      return {
+        ...p,
+        min_public_price: minPublic,
+        min_alumni_price: minAlumni,
+        effective_price: isCertified ? minAlumni : minPublic,
+        total_stock: totalStock,
+        total_sales: totalSales
+      };
+    });
+    ctx.json(200, { code: 0, data: enriched });
+  });
+
+  router.get('/api/mall/products/:id', (ctx) => {
+    sweepExpiredMallOrders();
+    const product = store.mallProducts.find((p) => p.id === Number(ctx.params.id));
+    if (!product) return ctx.json(404, { code: 404, message: '商品不存在' });
+    const skus = store.mallSkus.filter((s) => s.product_id === product.id);
+    const isCertified = ctx.user && ctx.user.auth_status === 2;
+    ctx.json(200, { code: 0, data: { ...product, is_certified_buyer: Boolean(isCertified), skus } });
+  });
+
+  router.get('/api/mall/cart', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    const isCertified = ctx.user.auth_status === 2;
+    const items = store.mallCartItems
+      .filter((c) => c.user_id === ctx.user.id)
+      .map((c) => {
+        const sku = store.mallSkus.find((s) => s.id === c.sku_id);
+        const product = sku ? store.mallProducts.find((p) => p.id === sku.product_id) : null;
+        if (!sku || !product) return null;
+        return {
+          ...c,
+          product_id: product.id,
+          product_title: product.title,
+          spec_name: sku.spec_name,
+          public_price: sku.public_price,
+          alumni_price: sku.alumni_price,
+          unit_price: isCertified ? sku.alumni_price : sku.public_price,
+          stock: sku.stock
+        };
+      })
+      .filter(Boolean);
+    ctx.json(200, { code: 0, data: items });
+  });
+
+  router.post('/api/mall/cart', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    const skuId = Number(ctx.body.sku_id);
+    const qty = Number(ctx.body.quantity || 1);
+    if (!Number.isInteger(qty) || qty <= 0) return ctx.json(400, { code: 400, message: '购买数量必须为正整数' });
+    const sku = store.mallSkus.find((s) => s.id === skuId);
+    if (!sku) return ctx.json(404, { code: 404, message: '商品规格不存在' });
+    const existing = store.mallCartItems.find((c) => c.user_id === ctx.user.id && c.sku_id === skuId);
+    const nextQty = (existing ? existing.quantity : 0) + qty;
+    if (nextQty > sku.stock) return ctx.json(400, { code: 400, message: '超出当前可售库存' });
+    if (existing) {
+      existing.quantity = nextQty;
+      existing.selected = true;
+    } else {
+      store.mallCartItems.push({
+        id: store.nextId(store.mallCartItems),
+        user_id: ctx.user.id,
+        sku_id: skuId,
+        quantity: qty,
+        selected: true
+      });
+    }
+    store.save();
+    ctx.json(200, { code: 0, message: '已加入购物车' });
+  });
+
+  router.delete('/api/mall/cart/:skuId', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    const skuId = Number(ctx.params.skuId);
+    const idx = store.mallCartItems.findIndex((c) => c.user_id === ctx.user.id && c.sku_id === skuId);
+    if (idx !== -1) {
+      store.mallCartItems.splice(idx, 1);
+      store.save();
+    }
+    ctx.json(200, { code: 0, message: '已移出购物车' });
+  });
+
+  router.get('/api/mall/addresses', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    ctx.json(200, { code: 0, data: store.mallAddresses.filter((a) => a.user_id === ctx.user.id) });
+  });
+
+  router.post('/api/mall/addresses', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    const { receiver_name, receiver_phone, region, detail_address, is_default = false } = ctx.body;
+    if (!receiver_name || !receiver_phone || !detail_address) {
+      return ctx.json(400, { code: 400, message: '请填写完整的收件人、手机号及详细地址' });
+    }
+    if (is_default) {
+      store.mallAddresses.filter((a) => a.user_id === ctx.user.id).forEach((a) => { a.is_default = false; });
+    }
+    const addr = {
+      id: store.nextId(store.mallAddresses),
+      user_id: ctx.user.id,
+      receiver_name,
+      receiver_phone,
+      region: region || '',
+      detail_address,
+      is_default: Boolean(is_default)
+    };
+    store.mallAddresses.push(addr);
+    store.save();
+    ctx.json(201, { code: 0, data: addr });
+  });
+
+  router.post('/api/mall/orders', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    sweepExpiredMallOrders();
+    const { items, address_id, receiver_name, receiver_phone, shipping_address, from_cart = false, expire_seconds = 900 } = ctx.body;
+    if (!Array.isArray(items) || !items.length) {
+      return ctx.json(400, { code: 400, message: '订单商品明细不能为空' });
+    }
+
+    let addrObj = address_id ? store.mallAddresses.find((a) => a.id === Number(address_id) && a.user_id === ctx.user.id) : null;
+    const finalName = addrObj ? addrObj.receiver_name : receiver_name;
+    const finalPhone = addrObj ? addrObj.receiver_phone : receiver_phone;
+    const finalAddr = addrObj ? `${addrObj.region}${addrObj.detail_address}` : shipping_address;
+    if (!finalName || !finalPhone || !finalAddr) {
+      return ctx.json(400, { code: 400, message: '请提供有效的收货地址信息' });
+    }
+
+    const isCertified = ctx.user.auth_status === 2;
+    // 第一阶段：严格校验所有 SKU 存在且库存充足（保证原子性，避免部分扣减）
+    const resolvedItems = [];
+    for (const it of items) {
+      const qty = Number(it.quantity);
+      if (!Number.isInteger(qty) || qty <= 0) {
+        return ctx.json(400, { code: 400, message: '商品数量必须为正整数' });
+      }
+      const sku = store.mallSkus.find((s) => s.id === Number(it.sku_id));
+      if (!sku) return ctx.json(404, { code: 404, message: `商品规格 ${it.sku_id} 不存在` });
+      const product = store.mallProducts.find((p) => p.id === sku.product_id && p.status === 'ON_SALE');
+      if (!product) return ctx.json(400, { code: 400, message: '存在已下架商品' });
+      if (sku.stock < qty) {
+        return ctx.json(400, { code: 400, message: `「${product.title} - ${sku.spec_name}」库存不足` });
+      }
+      resolvedItems.push({ sku, product, quantity: qty });
+    }
+
+    // 第二阶段：扣减预占库存并计算认证校友专属折扣
+    let originalAmount = 0;
+    let payAmount = 0;
+    const snapshotItems = [];
+    for (const r of resolvedItems) {
+      r.sku.stock -= r.quantity;
+      const unitPrice = isCertified ? r.sku.alumni_price : r.sku.public_price;
+      originalAmount += r.sku.public_price * r.quantity;
+      payAmount += unitPrice * r.quantity;
+      snapshotItems.push({
+        product_id: r.product.id,
+        sku_id: r.sku.id,
+        product_title: r.product.title,
+        spec_name: r.sku.spec_name,
+        public_price: r.sku.public_price,
+        unit_price: unitPrice,
+        quantity: r.quantity
+      });
+    }
+
+    const discountAmount = Number((originalAmount - payAmount).toFixed(2));
+    const shippingFee = payAmount >= 150 ? 0 : 10;
+    const finalPay = Number((payAmount + shippingFee).toFixed(2));
+    const orderNo = `ML${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const expiresAt = new Date(Date.now() + Number(expire_seconds) * 1000).toISOString();
+
+    const order = {
+      id: store.nextId(store.mallOrders),
+      order_no: orderNo,
+      user_id: ctx.user.id,
+      merchant_channel: 'MALL_COMMERCIAL',
+      receiver_name: finalName,
+      receiver_phone: finalPhone,
+      shipping_address: finalAddr,
+      original_amount: Number(originalAmount.toFixed(2)),
+      discount_amount: discountAmount,
+      shipping_fee: shippingFee,
+      pay_amount: finalPay,
+      status: 'UNPAID',
+      carrier: '',
+      tracking_no: '',
+      refund_reason: '',
+      expires_at: expiresAt,
+      paid_at: null,
+      shipped_at: null,
+      created_at: new Date().toISOString(),
+      items: snapshotItems
+    };
+    store.mallOrders.unshift(order);
+
+    if (from_cart) {
+      const orderedSkuIds = new Set(resolvedItems.map((r) => r.sku.id));
+      store.mallCartItems = store.mallCartItems.filter(
+        (c) => !(c.user_id === ctx.user.id && orderedSkuIds.has(c.sku_id))
+      );
+    }
+    store.save();
+    ctx.json(201, {
+      code: 0,
+      message: '下单成功，请在 15 分钟内完成支付',
+      data: {
+        order,
+        pay_params: {
+          merchant_channel: 'MALL_COMMERCIAL',
+          package: `prepay_id=mall_mock_${orderNo}`
+        }
+      }
+    });
+  });
+
+  router.post('/api/mall/orders/expire-sweep', (ctx) => {
+    const closed = sweepExpiredMallOrders();
+    ctx.json(200, { code: 0, data: { closed_count: closed } });
+  });
+
+  router.post('/api/mall/wxpay-callback', (ctx) => {
+    sweepExpiredMallOrders();
+    const { order_no } = ctx.body;
+    const order = store.mallOrders.find((o) => o.order_no === order_no);
+    if (!order) return ctx.json(404, { code: 404, message: '商城订单不存在' });
+    if (order.status === 'CLOSED') {
+      return ctx.json(409, { code: 409, message: '订单已超时关闭，无法支付' });
+    }
+    if (order.status === 'UNPAID') {
+      order.status = 'PAID';
+      order.paid_at = new Date().toISOString();
+      for (const item of order.items) {
+        const sku = store.mallSkus.find((s) => s.id === item.sku_id);
+        if (sku) sku.sales_count += item.quantity;
+      }
+      store.save();
+    }
+    ctx.json(200, { code: 0, message: '商城支付回调处理成功', data: order });
+  });
+
+  router.get('/api/mall/orders', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    sweepExpiredMallOrders();
+    const { status = 'ALL' } = ctx.query;
+    let list = store.mallOrders.filter((o) => o.user_id === ctx.user.id);
+    if (status === 'REFUND') {
+      list = list.filter((o) => o.status === 'REFUND_REQUESTED' || o.status === 'REFUNDED');
+    } else if (status !== 'ALL') {
+      list = list.filter((o) => o.status === status);
+    }
+    ctx.json(200, { code: 0, data: list });
+  });
+
+  router.get('/api/mall/orders/:orderNo', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    sweepExpiredMallOrders();
+    const order = store.mallOrders.find((o) => o.order_no === ctx.params.orderNo);
+    if (!order) return ctx.json(404, { code: 404, message: '订单不存在' });
+    if (order.user_id !== ctx.user.id && ctx.user.role !== 'SUPER_ADMIN') {
+      return ctx.json(403, { code: 403, message: '无权查看他人订单' });
+    }
+    ctx.json(200, { code: 0, data: order });
+  });
+
+  router.post('/api/mall/orders/:orderNo/confirm', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    const order = store.mallOrders.find((o) => o.order_no === ctx.params.orderNo && o.user_id === ctx.user.id);
+    if (!order) return ctx.json(404, { code: 404, message: '订单不存在' });
+    if (order.status !== 'SHIPPED') return ctx.json(400, { code: 400, message: '仅待收货订单可确认收货' });
+    order.status = 'COMPLETED';
+    store.save();
+    ctx.json(200, { code: 0, message: '已确认收货', data: order });
+  });
+
+  router.post('/api/mall/orders/:orderNo/refund', (ctx) => {
+    if (!requireAuth(ctx)) return;
+    const order = store.mallOrders.find((o) => o.order_no === ctx.params.orderNo && o.user_id === ctx.user.id);
+    if (!order) return ctx.json(404, { code: 404, message: '订单不存在' });
+    if (!['PAID', 'SHIPPED'].includes(order.status)) {
+      return ctx.json(400, { code: 400, message: '当前订单状态不支持申请退款' });
+    }
+    order.status = 'REFUND_REQUESTED';
+    order.refund_reason = ctx.body.reason || '校友申请退换货';
+    store.save();
+    ctx.json(200, { code: 0, message: '退款申请已提交，等待管理员审核', data: order });
+  });
+
+  // 管理后台商城接口
+  router.get('/api/admin/mall/products', (ctx) => {
+    if (!requireAdmin(ctx)) return;
+    const list = store.mallProducts.map((p) => ({
+      ...p,
+      skus: store.mallSkus.filter((s) => s.product_id === p.id)
+    }));
+    ctx.json(200, { code: 0, data: list });
+  });
+
+  router.post('/api/admin/mall/products', (ctx) => {
+    if (!requireAdmin(ctx)) return;
+    const { category_id = 1, title, subtitle = '', detail = '', skus = [] } = ctx.body;
+    if (!title || !Array.isArray(skus) || !skus.length) {
+      return ctx.json(400, { code: 400, message: '请填写商品标题与至少一个 SKU 规格' });
+    }
+    const product = {
+      id: store.nextId(store.mallProducts),
+      category_id: Number(category_id),
+      title,
+      subtitle,
+      detail,
+      is_alumni_exclusive: true,
+      status: 'ON_SALE'
+    };
+    store.mallProducts.unshift(product);
+    const createdSkus = [];
+    for (const s of skus) {
+      const sku = {
+        id: store.nextId(store.mallSkus),
+        product_id: product.id,
+        spec_name: s.spec_name || '默认规格',
+        public_price: Number(s.public_price),
+        alumni_price: Number(s.alumni_price || s.public_price),
+        stock: Number(s.stock || 0),
+        sales_count: 0
+      };
+      store.mallSkus.push(sku);
+      createdSkus.push(sku);
+    }
+    store.save();
+    ctx.json(201, { code: 0, data: { ...product, skus: createdSkus } });
+  });
+
+  router.patch('/api/admin/mall/skus/:id/stock', (ctx) => {
+    if (!requireAdmin(ctx)) return;
+    const sku = store.mallSkus.find((s) => s.id === Number(ctx.params.id));
+    if (!sku) return ctx.json(404, { code: 404, message: 'SKU 不存在' });
+    const stock = Number(ctx.body.stock);
+    if (!Number.isInteger(stock) || stock < 0) return ctx.json(400, { code: 400, message: '库存必须为非负整数' });
+    sku.stock = stock;
+    store.save();
+    ctx.json(200, { code: 0, data: sku });
+  });
+
+  router.get('/api/admin/mall/orders', (ctx) => {
+    if (!requireAdmin(ctx)) return;
+    sweepExpiredMallOrders();
+    ctx.json(200, { code: 0, data: store.mallOrders });
+  });
+
+  router.post('/api/admin/mall/orders/:orderNo/ship', (ctx) => {
+    if (!requireAdmin(ctx)) return;
+    const order = store.mallOrders.find((o) => o.order_no === ctx.params.orderNo);
+    if (!order) return ctx.json(404, { code: 404, message: '订单不存在' });
+    if (order.status !== 'PAID') return ctx.json(400, { code: 400, message: '仅已支付订单可执行发货' });
+    order.status = 'SHIPPED';
+    order.carrier = ctx.body.carrier || '顺丰速运';
+    order.tracking_no = ctx.body.tracking_no || `SF${Date.now()}`;
+    order.shipped_at = new Date().toISOString();
+    pushUserMessage(order.user_id, '商城订单已发货', `您的订单 ${order.order_no} 已由 ${order.carrier} 发出，运单号：${order.tracking_no}。`, 'MALL');
+    store.save();
+    ctx.json(200, { code: 0, message: '发货信息已录入并同步微信发货管理', data: order });
+  });
+
+  router.post('/api/admin/mall/orders/:orderNo/refund-review', (ctx) => {
+    if (!requireAdmin(ctx)) return;
+    const order = store.mallOrders.find((o) => o.order_no === ctx.params.orderNo);
+    if (!order) return ctx.json(404, { code: 404, message: '订单不存在' });
+    if (order.status !== 'REFUND_REQUESTED') return ctx.json(409, { code: 409, message: '该订单不在待审核退款状态' });
+    if (ctx.body.decision === 'APPROVE') {
+      order.status = 'REFUNDED';
+      for (const item of order.items) {
+        const sku = store.mallSkus.find((s) => s.id === item.sku_id);
+        if (sku) sku.stock += item.quantity;
+      }
+    } else {
+      order.status = order.shipped_at ? 'SHIPPED' : 'PAID';
+    }
+    pushUserMessage(order.user_id, '商城售后审核通知', `您的订单 ${order.order_no} 退款申请已${order.status === 'REFUNDED' ? '审核通过并原路退回' : '被驳回'}。`, 'MALL');
+    store.save();
+    ctx.json(200, { code: 0, message: '售后审核完成', data: order });
   });
 
 }

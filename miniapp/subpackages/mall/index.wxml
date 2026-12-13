@@ -1,0 +1,85 @@
+<view class="mall-wrap">
+  <!-- Tab 1: 商城首页 -->
+  <block wx:if="{{activeTab === 'home'}}">
+    <view class="mall-hero">
+      <view class="mall-hero-title">星辰校友文创与严选</view>
+      <view class="mall-hero-sub">认证校友专享折扣 · 商业独立主体合规结算</view>
+      <view class="search-bar">
+        <input class="search-input" placeholder="搜索校徽、卫衣、校友严选礼盒..." value="{{keyword}}" bindinput="onKeywordInput" confirm-type="search" bindconfirm="loadProducts" />
+        <view class="search-btn" bindtap="loadProducts">搜索</view>
+      </view>
+    </view>
+
+    <scroll-view scroll-x class="cat-scroll">
+      <view class="cat-pill {{selectedCat === 'ALL' ? 'cat-active' : ''}}" data-id="ALL" bindtap="onSelectCat">全部</view>
+      <view class="cat-pill {{selectedCat === item.id ? 'cat-active' : ''}}" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="onSelectCat">{{item.name}}</view>
+    </scroll-view>
+
+    <view class="prod-grid">
+      <view class="prod-card" wx:for="{{products}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="prod-cover">{{item.title}}</view>
+        <view class="prod-body">
+          <view class="prod-title">{{item.title}}</view>
+          <view class="prod-sub">{{item.subtitle}}</view>
+          <view class="price-row">
+            <text class="alumni-badge">校友价</text>
+            <text class="price-main">¥{{item.min_alumni_price}}</text>
+            <text class="price-del">¥{{item.min_public_price}}</text>
+          </view>
+          <view class="prod-meta">库存 {{item.total_stock}} · 已售 {{item.total_sales}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="empty-tip" wx:if="{{!products.length}}">暂无符合条件的商品</view>
+  </block>
+
+  <!-- Tab 2: 购物车 -->
+  <block wx:if="{{activeTab === 'cart'}}">
+    <view class="page-head">购物车 ({{cartItems.length}})</view>
+    <view class="card" wx:for="{{cartItems}}" wx:key="sku_id">
+      <view class="cart-row">
+        <view class="cart-info">
+          <view class="cart-title">{{item.product_title}}</view>
+          <view class="cart-spec">规格：{{item.spec_name}} · 剩余库存 {{item.stock}}</view>
+          <view class="cart-price">单价 ¥{{item.unit_price}} × {{item.quantity}}</view>
+        </view>
+        <view class="del-btn" data-sku="{{item.sku_id}}" bindtap="onRemoveCart">移除</view>
+      </view>
+    </view>
+    <view class="empty-tip" wx:if="{{!cartItems.length}}">购物车空空如也，去商城逛逛吧</view>
+    <view class="cart-footer" wx:if="{{cartItems.length}}">
+      <view>合计：<text class="price-main">¥{{cartTotal}}</text></view>
+      <view class="btn-primary" bindtap="goCartCheckout">去结算</view>
+    </view>
+  </block>
+
+  <!-- Tab 3: 订单中心 -->
+  <block wx:if="{{activeTab === 'orders'}}">
+    <view class="page-head">我的商城订单</view>
+    <scroll-view scroll-x class="cat-scroll">
+      <view class="cat-pill {{orderStatus === item.key ? 'cat-active' : ''}}" wx:for="{{orderTabs}}" wx:key="key" data-status="{{item.key}}" bindtap="onSelectOrderStatus">{{item.label}}</view>
+    </scroll-view>
+    <view class="card order-card" wx:for="{{orders}}" wx:key="order_no" data-no="{{item.order_no}}" bindtap="goOrderDetail">
+      <view class="order-top">
+        <text class="order-no">订单号：{{item.order_no}}</text>
+        <text class="status-tag">{{item.status}}</text>
+      </view>
+      <view class="order-item" wx:for="{{item.items}}" wx:for-item="it" wx:key="sku_id">
+        <text>{{it.product_title}}（{{it.spec_name}}）</text>
+        <text>¥{{it.unit_price}} × {{it.quantity}}</text>
+      </view>
+      <view class="order-foot">
+        <text class="channel-tag">商业主体结算</text>
+        <text class="order-pay">实付 ¥{{item.pay_amount}}</text>
+      </view>
+    </view>
+    <view class="empty-tip" wx:if="{{!orders.length}}">暂无相关订单</view>
+  </block>
+
+  <!-- 商城独立底部 3-Tab 导航 -->
+  <view class="mall-tabbar">
+    <view class="tab-item {{activeTab === 'home' ? 'tab-on' : ''}}" data-tab="home" bindtap="switchMallTab">商城首页</view>
+    <view class="tab-item {{activeTab === 'cart' ? 'tab-on' : ''}}" data-tab="cart" bindtap="switchMallTab">购物车({{cartItems.length}})</view>
+    <view class="tab-item {{activeTab === 'orders' ? 'tab-on' : ''}}" data-tab="orders" bindtap="switchMallTab">订单中心</view>
+  </view>
+</view>

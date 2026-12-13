@@ -301,7 +301,31 @@ export function createInitialData() {
         status: 'OPEN'
       }
     ],
-    voteRecords: []
+    voteRecords: [],
+    mallCategories: [
+      { id: 1, name: '校园文创', sort_order: 1 },
+      { id: 2, name: '校庆纪念', sort_order: 2 },
+      { id: 3, name: '校友企业严选', sort_order: 3 },
+      { id: 4, name: '运动周边', sort_order: 4 }
+    ],
+    mallProducts: [
+      { id: 1, category_id: 1, title: '星辰大学典藏校徽纪念礼盒', subtitle: '精工珐琅校徽 + 金属书签 + 礼袋', detail: '采用高精烤漆工艺复刻母校建筑元素，支持认证校友专享折扣。', is_alumni_exclusive: true, status: 'ON_SALE' },
+      { id: 2, category_id: 2, title: '校庆限定版重磅纯棉文化卫衣', subtitle: '420g 纯棉毛圈，胸口刺绣校训徽章', detail: '适合返校聚会与日常通勤，提供多尺码选择。', is_alumni_exclusive: true, status: 'ON_SALE' },
+      { id: 3, category_id: 3, title: '校友企业严选·高山有机明前绿茶礼盒', subtitle: '校友直供产地直发，附定制贺卡', detail: '由农业科技领域校友企业直供，全程溯源品质保障。', is_alumni_exclusive: true, status: 'ON_SALE' },
+      { id: 4, category_id: 4, title: '星辰校友杯定制速干运动 Polo 衫', subtitle: '透气排汗科技面料，校友赛事指定款', detail: '适用于羽毛球、网球及高尔夫等各类校友专项联谊赛。', is_alumni_exclusive: true, status: 'ON_SALE' }
+    ],
+    mallSkus: [
+      { id: 1, product_id: 1, spec_name: '典藏蓝金礼盒装', public_price: 128, alumni_price: 98, stock: 120, sales_count: 64 },
+      { id: 2, product_id: 2, spec_name: '藏青色 / L码', public_price: 199, alumni_price: 159, stock: 50, sales_count: 38 },
+      { id: 3, product_id: 2, spec_name: '藏青色 / XL码', public_price: 199, alumni_price: 159, stock: 40, sales_count: 29 },
+      { id: 4, product_id: 3, spec_name: '250g 礼盒装', public_price: 268, alumni_price: 218, stock: 80, sales_count: 45 },
+      { id: 5, product_id: 4, spec_name: '经典白 / L码', public_price: 139, alumni_price: 109, stock: 60, sales_count: 51 }
+    ],
+    mallCartItems: [],
+    mallAddresses: [
+      { id: 1, user_id: 1, receiver_name: '林明远', receiver_phone: '13800138001', region: '广东省深圳市南山区', detail_address: '科技园南区A座1201', is_default: true }
+    ],
+    mallOrders: []
   };
 }
 
@@ -345,7 +369,13 @@ export class DataStore {
       userMessages: this.userMessages,
       userInvites: this.userInvites,
       votes: this.votes,
-      voteRecords: this.voteRecords
+      voteRecords: this.voteRecords,
+      mallCategories: this.mallCategories,
+      mallProducts: this.mallProducts,
+      mallSkus: this.mallSkus,
+      mallCartItems: this.mallCartItems,
+      mallAddresses: this.mallAddresses,
+      mallOrders: this.mallOrders
     };
     fs.writeFileSync(this.dataFile, JSON.stringify(snapshot, null, 2), 'utf8');
   }

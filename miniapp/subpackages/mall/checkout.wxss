@@ -1,0 +1,11 @@
+.wrap { background: #F4F7FB; min-height: 100vh; padding: 20rpx 20rpx 120rpx; }
+.card { background: #FFFFFF; border-radius: 14rpx; padding: 24rpx; margin-bottom: 20rpx; }
+.sec-title { font-size: 28rpx; font-weight: 700; color: #1E3A5F; margin-bottom: 14rpx; }
+.addr-name { font-size: 28rpx; font-weight: 600; color: #0F172A; }
+.addr-detail { font-size: 24rpx; color: #475569; margin-top: 6rpx; }
+.addr-empty { font-size: 26rpx; color: #2563EB; }
+.item-line { display: flex; justify-content: space-between; padding: 12rpx 0; border-bottom: 1rpx solid #F1F5F9; font-size: 26rpx; }
+.notice { font-size: 22rpx; color: #64748B; margin-top: 16rpx; line-height: 1.5; }
+.channel-box { margin-top: 14rpx; font-size: 22rpx; color: #0369A1; background: #F0F9FF; padding: 12rpx; border-radius: 8rpx; }
+.submit-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #FFFFFF; padding: 18rpx 24rpx; border-top: 1rpx solid #E2E8F0; }
+.btn-pay { background: #1E3A5F; color: #FFFFFF; text-align: center; padding: 22rpx; border-radius: 12rpx; font-size: 30rpx; font-weight: 700; }

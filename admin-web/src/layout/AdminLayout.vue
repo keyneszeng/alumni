@@ -16,6 +16,7 @@
         <el-menu-item index="/registry-auth">学籍库与认证审批</el-menu-item>
         <el-menu-item index="/cms">资讯与内容发布</el-menu-item>
         <el-menu-item index="/tickets">返校预约与工单</el-menu-item>
+        <el-menu-item index="/mall">文创商城管理</el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
